@@ -177,7 +177,9 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const API = '/api';
+const API = location.hostname.endsWith('github.io')
+  ? 'https://encqpfuozuuafrjazyka.supabase.co/functions/v1/panel'
+  : '/api';
 const $ = (id) => document.getElementById(id);
 let token = sessionStorage.getItem('qn_token') || '';
 let state = null;
