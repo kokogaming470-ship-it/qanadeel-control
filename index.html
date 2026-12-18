@@ -88,20 +88,6 @@
   <section id="appView" class="hide">
 
     <div class="card">
-      <h2>الأغنية للكل</h2>
-      <div class="row">
-        <div>
-          <div style="font-size:14px">تشغيل الموسيقى في التطبيق</div>
-          <div class="tiny" id="musicHint">لو مقفولة، التطبيق بيسكت عند كل المستخدمين.</div>
-        </div>
-        <div class="row" style="gap:10px">
-          <span class="pill" id="musicPill">—</span>
-          <div class="switch" id="musicSwitch" role="switch" aria-checked="false"><i></i></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
       <h2>تنبيه للكل</h2>
       <label for="annText">نص التنبيه اللي هيظهر لكل المستخدمين</label>
       <textarea id="annText" rows="3" maxlength="500" placeholder="مثال: تحديث جديد نزل النهاردة، نزّله من الإعدادات."></textarea>
@@ -120,7 +106,7 @@
         <div class="stat"><b id="c7">—</b><span>استخدموا آخر ٧ أيام</span></div>
       </div>
       <div style="overflow:auto"><table id="devTable"><thead><tr><th>الجهاز</th><th>النسخة</th><th>آخر ظهور</th></tr></thead><tbody></tbody></table></div>
-      <div class="tiny" id="devEmpty" style="margin-top:8px">لسه مفيش أجهزة سجلت. أول ما النسخة الجديدة تفتح عند حد، هيظهر هنا.</div>
+      <div class="tiny" id="devEmpty" style="margin-top:8px">لسه مفيش أجهزة سجلت. أول ما النسخة الجديدة تفتح عند حد، هيظهر هنا باسم الموبايل بتاعه.</div>
     </div>
 
     <div class="card">
@@ -227,6 +213,7 @@ async function login(){
     $('loginBtn').disabled = false;
   }
 }
+function esc(t){ return String(t).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function rel(iso){
   if (!iso) return '—';
   const d = (Date.now() - Date.parse(iso)) / 1000;
@@ -237,13 +224,6 @@ function rel(iso){
 }
 function render(){
   if (!state) return;
-  const on = !!state.music;
-  $('musicSwitch').classList.toggle('on', on);
-  $('musicSwitch').setAttribute('aria-checked', on ? 'true' : 'false');
-  const pill = $('musicPill');
-  pill.textContent = on ? 'شغالة' : 'مقفولة';
-  pill.className = 'pill ' + (on ? 'on' : 'off');
-
   const a = state.announcement;
   $('annNow').textContent = a ? ('التنبيه الحالي: ' + a.text + ' — ' + rel(a.at)) : 'مفيش تنبيه حالي.';
   if (a && document.activeElement !== $('annText')) $('annText').value = a.text;
@@ -255,8 +235,9 @@ function render(){
   tb.innerHTML = '';
   (state.devices || []).forEach((d) => {
     const tr = document.createElement('tr');
-    const short = (d.id || '').slice(0, 10);
-    tr.innerHTML = '<td><b>' + short + '</b>' + (d.name ? ' · ' + d.name : '') + '</td><td>' + (d.version || '—') + '</td><td>' + rel(d.last_seen) + '</td>';
+    const nm = (d.name || '').trim();
+    const label = nm ? esc(nm) : 'جهاز غير معروف';
+    tr.innerHTML = '<td><b>' + label + '</b></td><td>' + (d.version || '—') + '</td><td>' + rel(d.last_seen) + '</td>';
     tb.appendChild(tr);
   });
   $('devEmpty').classList.toggle('hide', (state.devices || []).length > 0);
@@ -306,7 +287,6 @@ $('loginBtn').onclick = login;
 $('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
 $('logoutBtn').onclick = logout;
 $('refreshBtn').onclick = load;
-$('musicSwitch').onclick = () => act({ type:'music', on: !state.music }, state.music ? 'الموسيقى اتقفلت للكل' : 'الموسيقى اشتغلت للكل');
 $('annSend').onclick = async () => {
   const text = $('annText').value.trim();
   if (!text) return toast('اكتب نص التنبيه الأول', true);
