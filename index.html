@@ -121,45 +121,275 @@
       <div class="grid2">
         <div><label for="vSize">الحجم بالبايت</label><input id="vSize" inputmode="numeric" placeholder="19406929"></div>
         <div><label for="vSha">sha256</label><input id="vSha" class="mono" placeholder="اختياري"></div>
-      </div>
-      <div class="row" style="margin-top:12px">
-        <button class="primary" id="vAdd">انشر النسخة دي</button>
-        <button class="danger" id="vDel">احذف آخر نسخة</button>
-      </div>
-      <div id="vList" style="margin-top:12px"></div>
-    </div>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070d18">
+<meta name="robots" content="noindex, nofollow">
+<title>قناديل — لوحة التحكم</title>
+<style>
+  :root{
+    --bg:#060b14; --bg2:#0a1322; --card:#101c2e; --card2:#0c1727;
+    --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.12);
+    --amber:#e8b45f; --amber-soft:rgba(232,180,95,.14); --amber-line:rgba(232,180,95,.38);
+    --text:#eef2f8; --muted:#8ea1bd; --muted2:#6f809a;
+    --green:#43d9a0; --green-soft:rgba(67,217,160,.14); --green-line:rgba(67,217,160,.42);
+    --red:#ff7a7a; --red-soft:rgba(255,122,122,.12); --red-line:rgba(255,122,122,.4);
+    --radius:20px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text)}
+  body{
+    font-family:"SF Arabic","Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+    font-size:16px;line-height:1.65;
+    background:
+      radial-gradient(1100px 520px at 50% -8%, #17253c 0%, rgba(6,11,20,0) 62%),
+      radial-gradient(700px 380px at 100% 0%, rgba(232,180,95,.06) 0%, rgba(6,11,20,0) 60%),
+      linear-gradient(180deg,#060b14 0%,#050910 100%);
+    min-height:100vh;
+  }
+  .shell{max-width:720px;margin:0 auto;padding:0 18px 40px}
+  /* ---------- header ---------- */
+  .top{
+    position:sticky;top:0;z-index:20;
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:16px 0 14px;margin:0 -18px;padding-inline:18px;
+    background:linear-gradient(180deg,rgba(6,11,20,.96) 60%,rgba(6,11,20,0));
+    backdrop-filter:blur(14px);
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .mark{
+    width:38px;height:38px;border-radius:12px;flex:0 0 auto;
+    background:linear-gradient(160deg,#f2cd8b,#d99f42);
+    box-shadow:0 6px 20px rgba(232,180,95,.28), inset 0 1px 0 rgba(255,255,255,.5);
+    display:grid;place-items:center;color:#22160a;font-weight:800;font-size:18px;
+  }
+  .brand h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.2px}
+  .brand .sub{font-size:12.5px;color:var(--muted2);margin-top:-2px}
+  .icon-btn{
+    width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+    background:var(--card);border:1px solid var(--line);color:var(--muted);cursor:pointer;font-size:15px;
+  }
+  .icon-btn:active{transform:scale(.96)}
+  /* ---------- cards ---------- */
+  .card{
+    background:linear-gradient(180deg,var(--card) 0%,var(--card2) 100%);
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 18px;margin:0 0 16px;
+    box-shadow:0 12px 30px rgba(0,0,0,.28);
+  }
+  .card-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .card-head .ico{
+    width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;
+    background:var(--amber-soft);border:1px solid var(--amber-line);color:var(--amber);
+  }
+  .card h2{margin:0;font-size:16.5px;font-weight:700}
+  .card .hint{color:var(--muted2);font-size:13px;margin:2px 0 14px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .stack{display:flex;flex-direction:column;gap:12px}
+  /* ---------- controls ---------- */
+  label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 7px}
+  input,select,textarea{
+    width:100%;font:inherit;font-size:16px;color:var(--text);
+    background:#0a1424;border:1px solid var(--line2);border-radius:14px;
+    padding:13px 14px;outline:none;transition:border-color .15s,background .15s;
+  }
+  textarea{min-height:96px;resize:vertical;line-height:1.6}
+  input:focus,textarea:focus,select:focus{border-color:var(--amber-line);background:#0c1828}
+  input::placeholder,textarea::placeholder{color:#5d6d86}
+  button{font:inherit;font-size:15.5px;cursor:pointer;border-radius:14px;border:1px solid var(--line2);
+    background:#16233a;color:var(--text);padding:13px 18px;min-height:48px;transition:.15s}
+  button:active{transform:scale(.985)}
+  button.primary{background:linear-gradient(180deg,#f0c67c,#d9a24a);color:#231703;border-color:#d9a24a;font-weight:700;
+    box-shadow:0 8px 22px rgba(217,162,74,.24)}
+  button.ghost{background:transparent}
+  button.danger{color:#ffbcbc;border-color:var(--red-line);background:var(--red-soft)}
+  button.block{width:100%}
+  button:disabled{opacity:.5;cursor:default}
+  /* switch */
+  .switch{position:relative;width:62px;height:36px;border-radius:99px;background:#22304a;border:1px solid var(--line2);
+    flex:0 0 auto;cursor:pointer;transition:.2s}
+  .switch i{position:absolute;top:3px;inset-inline-start:3px;width:28px;height:28px;border-radius:50%;background:#5f6f89;
+    transition:.2s}
+  .switch.on{background:var(--green-soft);border-color:var(--green-line)}
+  .switch.on i{inset-inline-start:calc(100% - 31px);background:var(--green);box-shadow:0 0 14px rgba(67,217,160,.55)}
+  .switch.warn.on{background:var(--amber-soft);border-color:var(--amber-line)}
+  .switch.warn.on i{background:var(--amber);box-shadow:0 0 14px rgba(232,180,95,.55)}
+  .pill{font-size:12.5px;padding:5px 11px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+  .pill.on{color:#c6f7e3;border-color:var(--green-line);background:var(--green-soft)}
+  .pill.off{color:#c9d3e2;border-color:var(--line2);background:rgba(255,255,255,.04)}
+  .pill.warn{color:#ffe4b8;border-color:var(--amber-line);background:var(--amber-soft)}
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 16px}
+  .stat{background:#0a1424;border:1px solid var(--line);border-radius:16px;padding:14px 8px;text-align:center}
+  .stat b{display:block;font-size:24px;line-height:1.15;color:var(--amber);font-weight:800}
+  .stat span{display:block;font-size:11.5px;color:var(--muted2);margin-top:2px;line-height:1.35}
+  /* list */
+  .list{display:flex;flex-direction:column;gap:2px}
+  .item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}
+  .item:last-child{border-bottom:0}
+  .item .who{font-size:14.5px;font-weight:600}
+  .item .meta{font-size:12px;color:var(--muted2);margin-top:1px}
+  .empty{color:var(--muted2);font-size:13.5px;padding:10px 2px}
+  /* toast */
+  .toast{position:fixed;inset-inline:0;bottom:22px;margin:auto;width:max-content;max-width:90%;
+    background:#14243a;border:1px solid var(--line2);color:var(--text);padding:12px 18px;border-radius:14px;
+    font-size:14px;opacity:0;transform:translateY(12px);transition:.22s;pointer-events:none;z-index:60;
+    box-shadow:0 16px 40px rgba(0,0,0,.5)}
+  .toast.show{opacity:1;transform:none}
+  .toast.err{border-color:var(--red-line);background:#231019}
+  /* login */
+  .login-wrap{min-height:100vh;display:grid;place-items:center;padding:24px}
+  .login{width:100%;max-width:380px;background:linear-gradient(180deg,var(--card),var(--card2));
+    border:1px solid var(--line);border-radius:24px;padding:26px 22px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  .login .mark{margin:0 auto 14px;width:52px;height:52px;border-radius:16px;font-size:24px}
+  .login h1{font-size:20px;text-align:center;margin:0 0 4px}
+  .login p{text-align:center;color:var(--muted2);font-size:13px;margin:0 0 20px}
+  .credit{text-align:center;color:var(--muted2);font-size:12.5px;margin:26px 0 6px}
+  .credit b{color:var(--muted);font-weight:600}
+  .hide{display:none!important}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;direction:ltr;text-align:left}
+  .countdown{font-variant-numeric:tabular-nums;color:var(--amber);font-weight:700}
+  .divider{height:1px;background:var(--line);margin:16px 0}
+</style>
+</head>
+<body>
 
-    <div class="card">
-      <h2>مفتاح الذكاء الاصطناعي</h2>
-      <div class="tiny" style="margin-bottom:10px">المفتاح بيتحفظ على السيرفر بس. التطبيق بيبعت السؤال للسيرفر، والسيرفر هو اللي بيكلم المزوّد — المفتاح عمره ما بينزل على تليفون.</div>
-      <div class="grid2">
-        <div><label for="aiProvider">المزوّد</label>
-          <select id="aiProvider">
-            <option value="gemini">Google Gemini</option>
-            <option value="openrouter">OpenRouter</option>
-            <option value="openai">OpenAI</option>
-            <option value="groq">Groq</option>
-            <option value="deepseek">DeepSeek</option>
-          </select>
+<!-- login -->
+<div id="loginView" class="login-wrap hide">
+  <div class="login">
+    <div class="mark">ق</div>
+    <h1>قناديل</h1>
+    <p>لوحة التحكم — لك وحدك</p>
+    <label class="f" for="pw">كلمة السر</label>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="••••••••">
+    <div style="height:14px"></div>
+    <button class="primary block" id="loginBtn">دخول</button>
+    <p id="loginMsg" style="margin:12px 0 0;color:#ffb0b0"></p>
+  </div>
+</div>
+
+<!-- app -->
+<div id="appView" class="hide">
+  <div class="shell">
+    <div class="top">
+      <div class="brand">
+        <div class="mark">ق</div>
+        <div>
+          <h1>قناديل</h1>
+          <div class="sub">لوحة التحكم</div>
         </div>
-        <div><label for="aiModel">اسم الموديل</label><input id="aiModel" placeholder="gemini-2.5-flash"></div>
       </div>
-      <label for="aiKey">المفتاح</label>
-      <input id="aiKey" type="password" autocomplete="off" placeholder="الصق المفتاح هنا">
-      <div class="grid2">
-        <div><label for="aiCap">أقصى عدد طلبات في اليوم</label><input id="aiCap" inputmode="numeric" placeholder="300"></div>
-        <div style="display:flex;align-items:flex-end;gap:8px"><button class="primary" id="aiSave" style="width:100%">حفظ المفتاح</button></div>
-      </div>
-      <div class="tiny" id="aiNow" style="margin-top:10px"></div>
-      <div style="margin-top:10px"><button class="ghost" id="aiClear">امسح المفتاح</button></div>
+      <button class="icon-btn" id="logoutBtn" title="خروج">خروج</button>
     </div>
 
-    <div class="row" style="justify-content:center;margin-top:6px">
+    <!-- maintenance -->
+    <section class="card">
+      <div class="card-head"><span class="ico">⏸</span><h2>وضع الصيانة</h2></div>
+      <div class="hint">لما تشغّله، كل الموبايلات بتقفل التطبيق وتشوف شاشة صيانة بالوقت اللي تحدده. استخدمه وقت ما تنزّل تحديث.</div>
+      <div class="row" style="margin-bottom:4px">
+        <div>
+          <div style="font-size:15px;font-weight:600" id="maintTitle">التطبيق شغال عادي</div>
+          <div class="meta" id="maintSub">مفيش صيانة دلوقتي</div>
+        </div>
+        <div class="row" style="gap:10px">
+          <span class="pill off" id="maintPill">مقفول</span>
+          <div class="switch warn" id="maintSwitch" role="switch" aria-checked="false"><i></i></div>
+        </div>
+      </div>
+      <div id="maintFields" class="hide">
+        <label class="f" for="maintUntil">الصيانة تخلص امتى؟</label>
+        <input id="maintUntil" type="datetime-local">
+        <label class="f" for="maintMsg">الرسالة اللي تظهر للمستخدم</label>
+        <textarea id="maintMsg" maxlength="300" placeholder="بنحدّث التطبيق دلوقتي. هنرجع خلال دقايق."></textarea>
+        <div style="height:12px"></div>
+        <button class="primary block" id="maintSave">حفظ إعدادات الصيانة</button>
+      </div>
+    </section>
+
+    <!-- announcement -->
+    <section class="card">
+      <div class="card-head"><span class="ico">📣</span><h2>تنبيه للكل</h2></div>
+      <div class="hint">رسالة بتظهر لكل المستخدمين مرة واحدة.</div>
+      <textarea id="annText" maxlength="500" placeholder="مثال: تحديث جديد نزل النهاردة، نزّله من الإعدادات."></textarea>
+      <div style="height:12px"></div>
+      <div class="row">
+        <button class="primary" id="annSend" style="flex:1">إرسال</button>
+        <button class="ghost" id="annClear">مسح</button>
+      </div>
+      <div class="meta" id="annNow" style="margin-top:12px"></div>
+    </section>
+
+    <!-- users -->
+    <section class="card">
+      <div class="card-head"><span class="ico">📱</span><h2>المستخدمين</h2></div>
+      <div class="hint">الموبايلات اللي فتحت التطبيق وسجلت مع اللوحة.</div>
+      <div class="stats">
+        <div class="stat"><b id="cTotal">—</b><span>إجمالي الأجهزة</span></div>
+        <div class="stat"><b id="c24">—</b><span>آخر ٢٤ ساعة</span></div>
+        <div class="stat"><b id="c7">—</b><span>آخر ٧ أيام</span></div>
+      </div>
+      <div class="list" id="devList"></div>
+      <div class="empty hide" id="devEmpty">لسه مفيش أجهزة. أول ما التطبيق يفتح عند حد هيظهر هنا باسم موبايله.</div>
+    </section>
+
+    <!-- versions -->
+    <section class="card">
+      <div class="card-head"><span class="ico">⬆</span><h2>التحديثات</h2></div>
+      <div class="hint">ده اللي التطبيق بيقراه عشان يعرف فيه نسخة جديدة. حذف آخر نسخة بيرجّع اللي قبلها.</div>
+      <div class="list" id="vList"></div>
+      <div class="divider"></div>
+      <label class="f" for="vCode">رقم النسخة (versionCode)</label>
+      <input id="vCode" inputmode="numeric" placeholder="30">
+      <label class="f" for="vName">اسم النسخة</label>
+      <input id="vName" placeholder="9.6">
+      <label class="f" for="vUrl">لينك ملف الـ APK</label>
+      <input id="vUrl" class="mono" placeholder="https://...">
+      <label class="f" for="vSize">الحجم بالبايت</label>
+      <input id="vSize" inputmode="numeric" placeholder="18210829">
+      <label class="f" for="vSha">sha256</label>
+      <input id="vSha" class="mono" placeholder="اختياري">
+      <div style="height:14px"></div>
+      <button class="primary block" id="vAdd">انشر النسخة دي</button>
+      <div style="height:10px"></div>
+      <button class="danger block" id="vDel">احذف آخر نسخة</button>
+    </section>
+
+    <!-- ai -->
+    <section class="card">
+      <div class="card-head"><span class="ico">✦</span><h2>مفتاح الذكاء الاصطناعي</h2></div>
+      <div class="hint">المفتاح بيتحفظ على السيرفر بس. التطبيق بيبعت السؤال للسيرفر، والمفتاح عمره ما بينزل على تليفون.</div>
+      <div class="row" style="margin-bottom:6px">
+        <span class="meta" id="aiNow">—</span>
+      </div>
+      <label class="f" for="aiProvider">المزوّد</label>
+      <select id="aiProvider">
+        <option value="gemini">Google Gemini</option>
+        <option value="openrouter">OpenRouter</option>
+        <option value="openai">OpenAI</option>
+        <option value="groq">Groq</option>
+        <option value="deepseek">DeepSeek</option>
+      </select>
+      <label class="f" for="aiModel">اسم الموديل</label>
+      <input id="aiModel" placeholder="gemini-2.5-flash">
+      <label class="f" for="aiKey">المفتاح</label>
+      <input id="aiKey" type="password" autocomplete="off" placeholder="الصق المفتاح هنا">
+      <label class="f" for="aiCap">أقصى عدد طلبات في اليوم</label>
+      <input id="aiCap" inputmode="numeric" placeholder="300">
+      <div style="height:14px"></div>
+      <button class="primary block" id="aiSave">حفظ المفتاح</button>
+      <div style="height:10px"></div>
+      <button class="ghost block" id="aiClear">امسح المفتاح</button>
+    </section>
+
+    <div style="text-align:center;margin:6px 0 2px">
       <button class="ghost" id="refreshBtn">تحديث البيانات</button>
     </div>
-    <p class="tiny" style="text-align:center;margin-top:14px">قناديل — صنع بواسطة مالك محمد</p>
-  </section>
+    <p class="credit">صنع بواسطة <b>مالك</b></p>
+  </div>
 </div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -170,50 +400,38 @@ const $ = (id) => document.getElementById(id);
 let token = sessionStorage.getItem('qn_token') || '';
 let state = null;
 
+function esc(t){ return String(t).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(msg, isErr){
-  const t = $('toast');
-  t.textContent = msg;
+  const t = $('toast'); t.textContent = msg;
   t.className = 'toast show' + (isErr ? ' err' : '');
-  clearTimeout(t._h);
-  t._h = setTimeout(() => { t.className = 'toast'; }, 3200);
+  clearTimeout(t._h); t._h = setTimeout(() => { t.className = 'toast'; }, 3400);
 }
 async function api(path, opts = {}){
   const headers = { 'content-type': 'application/json' };
   if (token) headers.authorization = 'Bearer ' + token;
   const r = await fetch(API + path, { ...opts, headers });
-  let j = null;
-  try { j = await r.json(); } catch {}
+  let j = null; try { j = await r.json(); } catch {}
   if (r.status === 401 && path !== '/login') { logout(); throw new Error('auth'); }
   if (!r.ok || !j || j.ok === false) throw new Error((j && j.error) || ('http ' + r.status));
   return j;
 }
 function logout(){
-  token = '';
-  sessionStorage.removeItem('qn_token');
-  $('appView').classList.add('hide');
-  $('loginView').classList.remove('hide');
-  $('logoutBtn').classList.add('hide');
+  token = ''; sessionStorage.removeItem('qn_token');
+  $('appView').classList.add('hide'); $('loginView').classList.remove('hide');
 }
 async function login(){
-  const pw = $('pw').value;
-  if (!pw) return;
-  $('loginBtn').disabled = true;
-  $('loginMsg').textContent = '';
+  const pw = $('pw').value; if (!pw) return;
+  $('loginBtn').disabled = true; $('loginMsg').textContent = '';
   try {
     const r = await fetch(API + '/login', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ password: pw }) });
     const j = await r.json();
     if (!r.ok || !j.ok) throw new Error(j.error === 'bad_password' ? 'كلمة السر غلط' : (j.error || 'خطأ'));
-    token = j.token;
-    sessionStorage.setItem('qn_token', token);
-    $('pw').value = '';
-    await load();
+    token = j.token; sessionStorage.setItem('qn_token', token);
+    $('pw').value = ''; await load();
   } catch (e) {
     $('loginMsg').textContent = e.message === 'bad_password' ? 'كلمة السر غلط.' : ('مش عارف أدخل: ' + e.message);
-  } finally {
-    $('loginBtn').disabled = false;
-  }
+  } finally { $('loginBtn').disabled = false; }
 }
-function esc(t){ return String(t).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function rel(iso){
   if (!iso) return '—';
   const d = (Date.now() - Date.parse(iso)) / 1000;
@@ -222,8 +440,35 @@ function rel(iso){
   if (d < 86400) return 'قبل ' + Math.floor(d/3600) + ' ساعة';
   return 'قبل ' + Math.floor(d/86400) + ' يوم';
 }
+function fmtTime(iso){
+  try { return new Date(iso).toLocaleString('ar-EG', { hour:'2-digit', minute:'2-digit', day:'numeric', month:'short' }); }
+  catch { return iso; }
+}
+function toLocalInput(iso){
+  if (!iso) return '';
+  const d = new Date(iso);
+  const p = (n) => String(n).padStart(2,'0');
+  return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function renderMaintenance(){
+  const m = state.maintenance || { on:false, until:null, message:'' };
+  $('maintSwitch').classList.toggle('on', !!m.on);
+  $('maintSwitch').setAttribute('aria-checked', m.on ? 'true' : 'false');
+  const pill = $('maintPill');
+  pill.textContent = m.on ? 'شغال' : 'مقفول';
+  pill.className = 'pill ' + (m.on ? 'warn' : 'off');
+  $('maintTitle').textContent = m.on ? 'التطبيق مقفول للصيانة' : 'التطبيق شغال عادي';
+  $('maintSub').textContent = m.on
+    ? (m.until ? 'هيرجع ' + fmtTime(m.until) : 'من غير وقت رجوع محدد')
+    : 'مفيش صيانة دلوقتي';
+  $('maintFields').classList.toggle('hide', !m.on);
+  if (document.activeElement !== $('maintUntil')) $('maintUntil').value = toLocalInput(m.until);
+  if (document.activeElement !== $('maintMsg')) $('maintMsg').value = m.message || '';
+}
 function render(){
   if (!state) return;
+  renderMaintenance();
+
   const a = state.announcement;
   $('annNow').textContent = a ? ('التنبيه الحالي: ' + a.text + ' — ' + rel(a.at)) : 'مفيش تنبيه حالي.';
   if (a && document.activeElement !== $('annText')) $('annText').value = a.text;
@@ -231,31 +476,33 @@ function render(){
   $('cTotal').textContent = state.counts.total;
   $('c24').textContent = state.counts.active24h;
   $('c7').textContent = state.counts.active7d;
-  const tb = $('devTable').querySelector('tbody');
-  tb.innerHTML = '';
+
+  const dl = $('devList'); dl.innerHTML = '';
   (state.devices || []).forEach((d) => {
-    const tr = document.createElement('tr');
     const nm = (d.name || '').trim();
-    const label = nm ? esc(nm) : 'جهاز غير معروف';
-    tr.innerHTML = '<td><b>' + label + '</b></td><td>' + (d.version || '—') + '</td><td>' + rel(d.last_seen) + '</td>';
-    tb.appendChild(tr);
+    const div = document.createElement('div');
+    div.className = 'item';
+    div.innerHTML = '<div><div class="who">' + (nm ? esc(nm) : 'جهاز غير معروف') + '</div>' +
+      '<div class="meta">النسخة ' + (d.version || '—') + ' · ' + rel(d.last_seen) + '</div></div>' +
+      '<span class="pill off">' + (d.version || '—') + '</span>';
+    dl.appendChild(div);
   });
   $('devEmpty').classList.toggle('hide', (state.devices || []).length > 0);
 
-  const vl = $('vList');
-  vl.innerHTML = '';
+  const vl = $('vList'); vl.innerHTML = '';
   (state.versions || []).forEach((v, idx) => {
     const div = document.createElement('div');
-    div.className = 'list-item';
-    div.innerHTML = '<div><b>' + v.version_name + '</b> <span class="tiny">(' + v.version_code + ')</span>' +
-      (idx === 0 ? ' <span class="pill on">الحالية</span>' : '') + '</div><div class="tiny">' + rel(v.created_at) + '</div>';
+    div.className = 'item';
+    div.innerHTML = '<div><div class="who">' + esc(v.version_name) + ' <span class="meta">(' + v.version_code + ')</span></div>' +
+      '<div class="meta">' + rel(v.created_at) + '</div></div>' +
+      (idx === 0 ? '<span class="pill on">الحالية</span>' : '<span class="pill off">قديمة</span>');
     vl.appendChild(div);
   });
-  if (!(state.versions || []).length) vl.innerHTML = '<div class="tiny">مفيش نسخ مسجلة.</div>';
+  if (!(state.versions || []).length) vl.innerHTML = '<div class="empty">مفيش نسخ مسجلة.</div>';
 
   const ai = state.ai || {};
   $('aiNow').textContent = ai.configured
-    ? ('المفتاح محفوظ: ' + ai.masked + ' · ' + ai.provider + (ai.model ? ' / ' + ai.model : '') + ' · استُخدم النهاردة ' + ai.todayUsage + ' من ' + ai.dailyCap)
+    ? ('محفوظ: ' + ai.masked + ' · ' + ai.provider + (ai.model ? ' / ' + ai.model : '') + ' · استُخدم النهاردة ' + ai.todayUsage + ' من ' + ai.dailyCap)
     : 'مفيش مفتاح محفوظ.';
   if (ai.provider) $('aiProvider').value = ai.provider;
   if (ai.model && document.activeElement !== $('aiModel')) $('aiModel').value = ai.model;
@@ -264,9 +511,7 @@ function render(){
 async function load(){
   try {
     state = await api('/state');
-    $('loginView').classList.add('hide');
-    $('appView').classList.remove('hide');
-    $('logoutBtn').classList.remove('hide');
+    $('loginView').classList.add('hide'); $('appView').classList.remove('hide');
     render();
   } catch (e) {
     if (e.message !== 'auth') toast('مش عارف أجيب البيانات: ' + e.message, true);
@@ -274,25 +519,36 @@ async function load(){
 }
 async function act(body, okMsg){
   try {
-    const r = await api('/action', { method:'POST', body: JSON.stringify(body) });
+    await api('/action', { method:'POST', body: JSON.stringify(body) });
     if (okMsg) toast(okMsg);
     await load();
-    return r;
-  } catch (e) {
-    toast('فشل: ' + e.message, true);
-  }
+  } catch (e) { toast('فشل: ' + e.message, true); }
 }
 
 $('loginBtn').onclick = login;
 $('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
 $('logoutBtn').onclick = logout;
 $('refreshBtn').onclick = load;
+
+$('maintSwitch').onclick = () => {
+  const m = state.maintenance || {};
+  if (m.on) return act({ type:'maintenance', on:false }, 'الصيانة اتقفلت، التطبيق رجع عادي');
+  const until = $('maintUntil').value ? new Date($('maintUntil').value).toISOString() : null;
+  const message = $('maintMsg').value.trim();
+  act({ type:'maintenance', on:true, until, message }, 'الصيانة شغالة، كل الموبايلات هتشوف الشاشة');
+};
+$('maintSave').onclick = () => {
+  const until = $('maintUntil').value ? new Date($('maintUntil').value).toISOString() : null;
+  act({ type:'maintenance', on:true, until, message: $('maintMsg').value.trim() }, 'إعدادات الصيانة اتحفظت');
+};
+
 $('annSend').onclick = async () => {
   const text = $('annText').value.trim();
   if (!text) return toast('اكتب نص التنبيه الأول', true);
   await act({ type:'announce', text }, 'التنبيه اتبعت للكل');
 };
 $('annClear').onclick = () => act({ type:'announce', text:'' }, 'التنبيه اتشال');
+
 $('vAdd').onclick = async () => {
   const versionCode = parseInt($('vCode').value, 10);
   const url = $('vUrl').value.trim();
@@ -317,7 +573,7 @@ $('aiClear').onclick = () => {
   act({ type:'ai.clear' }, 'المفتاح اتمسح');
 };
 
-if (token) load(); else { $('loginView').classList.remove('hide'); }
+if (token) load(); else $('loginView').classList.remove('hide');
 setInterval(() => { if (token) load(); }, 30000);
 </script>
 </body>
