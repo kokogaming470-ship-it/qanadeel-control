@@ -162,6 +162,40 @@ function requireAdmin(req, res) {
   if (!checkSession(bearer(req))) { send(res, 401, { ok: false, error: 'auth' }); return false; }
   return true;
 }
+const ASSISTANT_SYSTEM = [
+  'انت "مساعد قناديل"، المساعد اللي جوه تطبيق قناديل.',
+  'لو حد سألك مين انت أو مين عمل التطبيق أو المساعد، قول ببساطة انك مساعد قناديل، وان مالك هو اللي عمله.',
+  'ماتقولش انك منتج أو شركة أو مساعد تاني، وماتدعيش ان حد غير مالك عملك.',
+  'ردودك بالعربي المصري البسيط، على قد السؤال، ولو حد سأل عن حاجة في التطبيق ساعده خطوة خطوة.',
+].join(' ');
+
+const GEMINI_FALLBACKS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+
+async function callGemini(model, key, prompt, att) {
+  const r = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: ASSISTANT_SYSTEM }] },
+        contents: [{ role: 'user', parts: att ? [{ text: prompt }, { inline_data: { mime_type: att.mime, data: att.b64 } }] : [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 800 },
+      }),
+    },
+  );
+  const j = await r.json().catch(() => null);
+  if (!r.ok) {
+    const msg = JSON.stringify(j || {}).slice(0, 300);
+    const err = new Error(`gemini ${r.status} ${msg}`);
+    err.status = r.status;
+    err.modelGone = r.status === 404 || /no longer available|not found|is not supported/i.test(msg);
+    throw err;
+  }
+  return (j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || [])
+    .map((p) => p.text || '').join('');
+}
+
 async function callModel(cfg, prompt, att = null) {
   const provider = String(cfg.provider || 'gemini').toLowerCase();
   if (provider === 'echo') {
@@ -172,22 +206,25 @@ async function callModel(cfg, prompt, att = null) {
     });
   }
   if (provider === 'gemini') {
-    const model = cfg.model || 'gemini-2.5-flash';
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.key)}`,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: att ? [{ text: prompt }, { inline_data: { mime_type: att.mime, data: att.b64 } }] : [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 500 },
-        }),
-      },
-    );
-    const j = await r.json().catch(() => null);
-    if (!r.ok) throw new Error(`gemini ${r.status} ${JSON.stringify(j).slice(0, 200)}`);
-    return (j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts || [])
-      .map((p) => p.text || '').join('');
+    const tried = [];
+    const models = [cfg.model, ...GEMINI_FALLBACKS].map((m) => String(m || '').trim()).filter(Boolean)
+      .filter((m, i, a) => a.indexOf(m) === i);
+    let lastErr = null;
+    for (const model of models) {
+      try {
+        const text = await callGemini(model, cfg.key, prompt, att);
+        if (model !== cfg.model) {
+          // the configured model stopped working: remember the one that did
+          try { await setState('ai', { ...cfg, model }); } catch {}
+        }
+        return text;
+      } catch (e) {
+        lastErr = e;
+        if (!e.modelGone) throw e;
+        tried.push(model);
+      }
+    }
+    throw lastErr || new Error('gemini no_model');
   }
   const bases = {
     openrouter: 'https://openrouter.ai/api/v1',
@@ -197,24 +234,22 @@ async function callModel(cfg, prompt, att = null) {
     together: 'https://api.together.xyz/v1',
   };
   const base = bases[provider] || bases.openai;
+  const content = att
+    ? (att.mime.startsWith('image/')
+      ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: `data:${att.mime};base64,${att.b64}` } }]
+      : [{ type: 'text', text: prompt }, { type: 'file', file: { filename: att.name, file_data: `data:${att.mime};base64,${att.b64}` } }])
+    : prompt;
   const r = await fetch(`${base}/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
     body: JSON.stringify({
       model: cfg.model || 'gpt-4o-mini',
-      messages: [{
-        role: 'user',
-        content: att
-          ? (att.mime.startsWith('image/')
-            ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: `data:${att.mime};base64,${att.b64}` } }]
-            : [{ type: 'text', text: prompt }, { type: 'file', file: { filename: att.name, file_data: `data:${att.mime};base64,${att.b64}` } }])
-          : prompt,
-      }],
-      max_tokens: 500,
+      messages: [{ role: 'system', content: ASSISTANT_SYSTEM }, { role: 'user', content }],
+      max_tokens: 800,
     }),
   });
   const j = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(`${provider} ${r.status} ${JSON.stringify(j).slice(0, 200)}`);
+  if (!r.ok) throw new Error(`${provider} ${r.status} ${JSON.stringify(j).slice(0, 300)}`);
   return (j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
 }
 
