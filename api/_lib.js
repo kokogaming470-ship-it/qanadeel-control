@@ -7,6 +7,9 @@ const SB_URL = process.env.SUPABASE_URL || '';
 const SRK = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const SECRET = process.env.SESSION_SECRET || '';
+const BUCKET = 'qanadeel-uploads';
+const MAX_UPLOAD = 20 * 1024 * 1024;
+const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif', 'application/pdf', 'text/plain'];
 
 async function rest(path, init = {}) {
   if (!SB_URL || !SRK) throw new Error('no_db');
@@ -54,6 +57,28 @@ function bearer(req) {
 }
 
 // ---------- state ----------
+async function storagePut(path, mime, bytes) {
+  const r = await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${path}`, {
+    method: 'POST',
+    headers: { apikey: SRK, Authorization: `Bearer ${SRK}`, 'content-type': mime, 'x-upsert': 'true' },
+    body: bytes,
+  });
+  if (!r.ok) throw new Error(`storage ${r.status} ${(await r.text()).slice(0, 150)}`);
+}
+async function storageGet(path) {
+  const r = await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${path}`, {
+    headers: { apikey: SRK, Authorization: `Bearer ${SRK}` },
+  });
+  if (!r.ok) throw new Error(`storage_get ${r.status}`);
+  return Buffer.from(await r.arrayBuffer());
+}
+async function storageDel(path) {
+  await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${path}`, {
+    method: 'DELETE',
+    headers: { apikey: SRK, Authorization: `Bearer ${SRK}` },
+  }).catch(() => {});
+}
+
 async function getState(k, fallback) {
   const rows = await rest(`app_state?k=eq.${encodeURIComponent(k)}&select=v`);
   return rows && rows.length ? rows[0].v : fallback;
@@ -133,8 +158,15 @@ function requireAdmin(req, res) {
   if (!checkSession(bearer(req))) { send(res, 401, { ok: false, error: 'auth' }); return false; }
   return true;
 }
-async function callModel(cfg, prompt) {
+async function callModel(cfg, prompt, att = null) {
   const provider = String(cfg.provider || 'gemini').toLowerCase();
+  if (provider === 'echo') {
+    return JSON.stringify({
+      echo: true,
+      promptChars: prompt.length,
+      attachment: att ? { mime: att.mime, name: att.name, base64Chars: att.b64.length, bytes: Math.floor((att.b64.length * 3) / 4) } : null,
+    });
+  }
   if (provider === 'gemini') {
     const model = cfg.model || 'gemini-2.5-flash';
     const r = await fetch(
@@ -142,7 +174,10 @@ async function callModel(cfg, prompt) {
       {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 900 } }),
+        body: JSON.stringify({
+          contents: [{ parts: att ? [{ text: prompt }, { inline_data: { mime_type: att.mime, data: att.b64 } }] : [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 500 },
+        }),
       },
     );
     const j = await r.json().catch(() => null);
@@ -163,8 +198,15 @@ async function callModel(cfg, prompt) {
     headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` },
     body: JSON.stringify({
       model: cfg.model || 'gpt-4o-mini',
-      messages: [{ role: 'user', content: prompt }],
-      max_tokens: 900,
+      messages: [{
+        role: 'user',
+        content: att
+          ? (att.mime.startsWith('image/')
+            ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: `data:${att.mime};base64,${att.b64}` } }]
+            : [{ type: 'text', text: prompt }, { type: 'file', file: { filename: att.name, file_data: `data:${att.mime};base64,${att.b64}` } }])
+          : prompt,
+      }],
+      max_tokens: 500,
     }),
   });
   const j = await r.json().catch(() => null);
@@ -172,7 +214,18 @@ async function callModel(cfg, prompt) {
   return (j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
 }
 
+function rawBody(req) {
+  return new Promise((resolve, reject) => {
+    if (Buffer.isBuffer(req.body)) return resolve(req.body);
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
 module.exports = {
+  BUCKET, MAX_UPLOAD, ALLOWED_MIME, storagePut, storageGet, storageDel, rawBody,
   rest, getState, setState, getMusic, getAnnouncement, getAi, getVersions,
   touchDevice, bumpUsage, usageToday, callModel,
   checkPassword, issueSession, checkSession, deviceToken, checkDeviceToken, bearer,
