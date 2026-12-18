@@ -87,10 +87,19 @@ module.exports = async (req, res) => {
     }
 
     if (type === 'ai.set') {
-      const cfg = { provider: String(b.provider || 'gemini'), model: String(b.model || ''), key: String(b.key || ''), dailyCap: Number(b.dailyCap) || 300 };
-      if (!cfg.key) return L.send(res, 400, { ok: false, error: 'bad_input' });
+      const cur = (await L.getAi()) || null;
+      const key = String(b.key || '') || (cur && cur.key) || '';
+      if (!key) return L.send(res, 400, { ok: false, error: 'bad_input' });
+      const cfg = { provider: String(b.provider || 'gemini'), model: String(b.model || ''), key, dailyCap: Number(b.dailyCap) || 300 };
       await L.setState('ai', cfg);
-      return L.send(res, 200, { ok: true });
+      return L.send(res, 200, { ok: true, model: cfg.model });
+    }
+    if (type === 'ai.model') {
+      const cur = await L.getAi();
+      if (!cur || !cur.key) return L.send(res, 400, { ok: false, error: 'ai_not_configured' });
+      cur.model = String(b.model || '').trim();
+      await L.setState('ai', cur);
+      return L.send(res, 200, { ok: true, model: cur.model });
     }
     if (type === 'ai.clear') {
       await L.rest('app_state?k=eq.ai', { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
