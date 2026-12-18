@@ -10,6 +10,15 @@ module.exports = async (req, res) => {
       await L.setState('music', { on: !!b.on });
       return L.send(res, 200, { ok: true, music: !!b.on });
     }
+    if (type === 'maintenance') {
+      const on = !!b.on;
+      const until = b.until ? String(b.until) : null;
+      const message = String(b.message || '').slice(0, 300);
+      if (until && isNaN(Date.parse(until))) return L.send(res, 400, { ok: false, error: 'bad_time' });
+      const m = { on, until: on ? until : null, message };
+      await L.setState('maintenance', m);
+      return L.send(res, 200, { ok: true, maintenance: m });
+    }
     if (type === 'announce') {
       const text = String(b.text || '').trim().slice(0, 500);
       if (!text) {
