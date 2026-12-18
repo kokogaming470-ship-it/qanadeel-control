@@ -1,33 +1,28 @@
 # Qanadeel control panel (قناديل — لوحة التحكم)
 
-One page he opens on his phone, one password only he has, and every switch works for
-every user of the app at once.
+One page he opens on his phone, one password only he has, and every switch works for every
+user of the app at once. Free tier only: Vercel Hobby for the site and the server side,
+Supabase free plan for the database.
 
-- Panel (static, GitHub Pages): `index.html`
-- API + AI proxy (Supabase edge function): `supabase/functions/panel/index.ts`
-- Database schema: `schema.sql` (tables `app_state`, `devices`, `versions`, `ai_usage`, RLS on, no public policies)
+- `index.html` — the panel (static, no build step)
+- `api/*.js` — Vercel serverless functions: config, update, heartbeat, ai, login, state, action
+- `api/_lib.js` — database access (Supabase PostgREST, service role key from env), session tokens
+- `schema.sql` — tables: app_state, devices, versions, ai_usage (RLS on, no public policies)
 
-The AI key is stored server-side in the database and never sent to the app or the browser.
-The app asks the edge function; the edge function calls the model.
+The AI key is stored server-side and never reaches the app or the browser. The app calls
+`/api/ai`, the function calls the model provider.
 
-## API
+## Environment variables (Vercel project settings)
 
-Base: `https://encqpfuozuuafrjazyka.supabase.co/functions/v1/panel`
+- `SUPABASE_URL` — https://<project>.supabase.co
+- `SUPABASE_SERVICE_ROLE_KEY` — service role key (server only, never in the page)
+- `ADMIN_PASSWORD` — the panel password
+- `SESSION_SECRET` — random 32+ chars, signs the 12 hour session token
 
-Public (no auth):
+## Endpoints
 
-- `GET /config?v=<versionCode>` -> `{ ok, music, announcement, update, serverTime }`
-- `POST /heartbeat` `{d, v, n}` -> `{ ok, token }` (token is what the app sends to /ai)
-- `GET /update` -> `{versionCode, versionName, size, sha256, url}` (same shape the app's updater parses; versionCode 0 = none)
-- `POST /ai` `{d, t, prompt}` -> `{ ok, text }` or `{ ok:false, error }`
+Public: `GET /api/config?v=<versionCode>`, `GET /api/update`,
+`POST /api/heartbeat` `{d,v,n}`, `POST /api/ai` `{d,t,prompt}`.
 
-Admin (authorization: Bearer <session token>):
-
-- `POST /login` `{password}` -> `{ ok, token }`
-- `GET /state` -> music, announcement, versions, devices, counts, ai status
-- `POST /action` `{type: music|announce|version.add|version.deleteLast|ai.set|ai.clear|ai.cap, ...}`
-
-## Notes
-
-- Free tier only: GitHub Pages for the page, Supabase free plan for the database and the function.
-- `ADMIN_PASSWORD` and `SESSION_SECRET` live in Supabase secrets, not in this repo.
+Admin (authorization: Bearer <session token>): `POST /api/login` `{password}`,
+`GET /api/state`, `POST /api/action` `{type: music|announce|version.add|version.deleteLast|ai.set|ai.clear|ai.cap}`.
