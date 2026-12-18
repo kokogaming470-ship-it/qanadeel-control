@@ -75,6 +75,82 @@ async function storageGet(path) {
 async function storageDel(path) {
   await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${path}`, {
     method: 'DELETE',
+// Shared helpers. Database is the Supabase Postgres project, reached over PostgREST
+// with the service role key, which lives only in Vercel environment variables.
+const crypto = require('node:crypto');
+
+const SB_URL = process.env.SUPABASE_URL || '';
+const SRK = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const SECRET = process.env.SESSION_SECRET || '';
+const BUCKET = 'qanadeel-uploads';
+const MAX_UPLOAD = 20 * 1024 * 1024;
+const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif', 'application/pdf', 'text/plain'];
+
+async function rest(path, init = {}) {
+  if (!SB_URL || !SRK) throw new Error('no_db');
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, {
+    ...init,
+    headers: {
+      apikey: SRK,
+      Authorization: `Bearer ${SRK}`,
+      'content-type': 'application/json',
+      ...(init.headers || {}),
+    },
+    cache: 'no-store',
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`db ${r.status} ${text.slice(0, 200)}`);
+  return text ? JSON.parse(text) : null;
+}
+
+const sha256hex = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
+function eqConst(a, b) {
+  const A = Buffer.from(String(a)), B = Buffer.from(String(b));
+  return A.length === B.length && crypto.timingSafeEqual(A, B);
+}
+const checkPassword = (pw) => !!ADMIN_PASSWORD && eqConst(sha256hex(pw), sha256hex(ADMIN_PASSWORD));
+
+const b64url = (buf) => Buffer.from(buf).toString('base64url');
+const hmac = (data) => b64url(crypto.createHmac('sha256', SECRET).update(data).digest());
+const issueSession = () => {
+  const payload = b64url(JSON.stringify({ exp: Date.now() + 12 * 3600 * 1000 }));
+  return `${payload}.${hmac(payload)}`;
+};
+function checkSession(tok) {
+  if (!tok || !tok.includes('.')) return false;
+  const [payload, sig] = tok.split('.');
+  if (!eqConst(sig, hmac(payload))) return false;
+  try {
+    return JSON.parse(Buffer.from(payload, 'base64url').toString()).exp > Date.now();
+  } catch { return false; }
+}
+const deviceToken = (id) => hmac(`dev|${id}`).slice(0, 32);
+const checkDeviceToken = (id, tok) => !!id && !!tok && eqConst(tok, deviceToken(id));
+function bearer(req) {
+  const h = req.headers.authorization || '';
+  return h.startsWith('Bearer ') ? h.slice(7).trim() : '';
+}
+
+// ---------- state ----------
+async function storagePut(path, mime, bytes) {
+  const r = await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${path}`, {
+    method: 'POST',
+    headers: { apikey: SRK, Authorization: `Bearer ${SRK}`, 'content-type': mime, 'x-upsert': 'true' },
+    body: bytes,
+  });
+  if (!r.ok) throw new Error(`storage ${r.status} ${(await r.text()).slice(0, 150)}`);
+}
+async function storageGet(path) {
+  const r = await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${path}`, {
+    headers: { apikey: SRK, Authorization: `Bearer ${SRK}` },
+  });
+  if (!r.ok) throw new Error(`storage_get ${r.status}`);
+  return Buffer.from(await r.arrayBuffer());
+}
+async function storageDel(path) {
+  await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${path}`, {
+    method: 'DELETE',
     headers: { apikey: SRK, Authorization: `Bearer ${SRK}` },
   }).catch(() => {});
 }
@@ -94,6 +170,10 @@ const getMusic = async () => (await getState('music', { on: true })).on !== fals
 const getAnnouncement = () => getState('announcement', null);
 const getAi = () => getState('ai', null);
 const getVersions = () => rest('versions?select=*&order=version_code.desc&limit=50');
+const latestPublished = async () => {
+  const rows = await rest('versions?draft=eq.false&order=version_code.desc&limit=1');
+  return rows && rows.length ? rows[0] : null;
+};
 
 async function touchDevice(id, version, name) {
   const now = new Date().toISOString();
@@ -226,7 +306,7 @@ function rawBody(req) {
 
 module.exports = {
   BUCKET, MAX_UPLOAD, ALLOWED_MIME, storagePut, storageGet, storageDel, rawBody,
-  rest, getState, setState, getMusic, getAnnouncement, getAi, getVersions,
+  rest, getState, setState, latestPublished, getMusic, getAnnouncement, getAi, getVersions,
   touchDevice, bumpUsage, usageToday, callModel,
   checkPassword, issueSession, checkSession, deviceToken, checkDeviceToken, bearer,
   send, readBody, requireAdmin,
