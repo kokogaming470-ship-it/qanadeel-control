@@ -3,14 +3,16 @@ module.exports = async (req, res) => {
   if (req.method === 'OPTIONS') return L.send(res, 200, { ok: true });
   if (!L.requireAdmin(req, res)) return;
   try {
-    const [music, ann, versions, devices, cfg] = await Promise.all([
+    const [music, ann, versions, devices, cfg, maintenance] = await Promise.all([
       L.getMusic(), L.getAnnouncement(), L.getVersions(),
       L.rest('devices?select=*&order=last_seen.desc&limit=200'), L.getAi(),
+      L.getState('maintenance', { on: false, until: null, message: '' }),
     ]);
     const now = Date.now();
     const active = (h) => (devices || []).filter((d) => now - Date.parse(d.last_seen) < h * 3600 * 1000).length;
     L.send(res, 200, {
       ok: true, music, announcement: ann, versions: versions || [],
+      maintenance: { on: !!(maintenance && maintenance.on), until: (maintenance && maintenance.until) || null, message: (maintenance && maintenance.message) || '' },
       devices: (devices || []).map((d) => ({ id: d.id, version: d.version, name: d.name, first_seen: d.first_seen, last_seen: d.last_seen })),
       counts: { total: (devices || []).length, active24h: active(24), active7d: active(24 * 7) },
       ai: cfg
