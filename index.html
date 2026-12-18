@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>قناديل — لوحة التحكم</title>
+<style>
+  :root{
+    --bg:#070d18; --bg2:#0c1626; --card:#111d31; --line:#1e2c45;
+    --amber:#e6b45c; --amber2:#f4cd86; --text:#e9eef7; --muted:#8fa1bd;
+    --green:#3ddc97; --red:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif}
+  body{min-height:100vh;background:
+    radial-gradient(1200px 600px at 50% -10%, #16243c 0%, rgba(7,13,24,0) 60%),
+    linear-gradient(180deg,#070d18,#060a12 100%)}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 16px 60px}
+  h1{font-size:20px;margin:0}
+  h2{font-size:15px;margin:0 0 12px;color:var(--amber2);font-weight:600;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:4px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 18px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 14px var(--amber)}
+  .card{background:linear-gradient(180deg,var(--card),#0e1929);border:1px solid var(--line);
+    border-radius:16px;padding:16px;margin-bottom:14px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  button{font:inherit;cursor:pointer;border-radius:11px;border:1px solid var(--line);
+    background:#16233a;color:var(--text);padding:10px 14px;transition:.15s}
+  button:hover{border-color:#2b3f60}
+  button.primary{background:linear-gradient(180deg,#f0c274,#d9a24a);color:#231703;border-color:#d9a24a;font-weight:700}
+  button.ghost{background:transparent}
+  button.danger{color:#ffb3b3;border-color:#4a2230;background:#20101a}
+  button:disabled{opacity:.55;cursor:default}
+  input,select,textarea{width:100%;font:inherit;background:#0a1322;color:var(--text);
+    border:1px solid var(--line);border-radius:11px;padding:11px 12px;outline:none}
+  input:focus,textarea:focus,select:focus{border-color:#3a5480}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:520px){.grid2{grid-template-columns:1fr}}
+  .stat{flex:1;min-width:96px;background:#0b1524;border:1px solid var(--line);border-radius:13px;padding:12px;text-align:center}
+  .stat b{display:block;font-size:22px;color:var(--amber2);line-height:1.2}
+  .stat span{font-size:11.5px;color:var(--muted)}
+  .switch{position:relative;width:64px;height:34px;border-radius:99px;background:#22304a;border:1px solid var(--line);flex:0 0 auto;cursor:pointer}
+  .switch i{position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:#5c6b85;transition:.2s}
+  .switch.on{background:rgba(61,220,151,.22);border-color:rgba(61,220,151,.5)}
+  .switch.on i{right:calc(100% - 29px);background:var(--green);box-shadow:0 0 12px rgba(61,220,151,.6)}
+  .pill{font-size:11.5px;padding:4px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+  .pill.on{color:#bff5dc;border-color:rgba(61,220,151,.45);background:rgba(61,220,151,.12)}
+  .pill.off{color:#ffc4c4;border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.1)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:right;padding:8px 6px;border-bottom:1px solid #16233a;color:var(--muted)}
+  th{color:#7f92ae;font-weight:500}
+  td b{color:var(--text);font-weight:600}
+  .toast{position:fixed;inset-inline:0;bottom:18px;margin:auto;width:max-content;max-width:90%;
+    background:#12233a;border:1px solid var(--line);color:var(--text);padding:11px 16px;border-radius:12px;
+    font-size:13px;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1;transform:none}
+  .toast.err{border-color:#5a2530;background:#22101a}
+  .hide{display:none!important}
+  .tiny{font-size:11.5px;color:var(--muted)}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;direction:ltr;text-align:left}
+  .list-item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #16233a;font-size:13px}
+  .list-item:last-child{border-bottom:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand"><span class="dot"></span><div><h1>قناديل — لوحة التحكم</h1><div class="sub" id="hdrSub">تحكم في كل المستخدمين من مكان واحد</div></div></div>
+    <button class="ghost hide" id="logoutBtn">خروج</button>
+  </header>
+
+  <!-- login -->
+  <section id="loginView" class="card">
+    <h2>الدخول</h2>
+    <p class="tiny">كلمة السر دي لك وحدك. مفيش حد تاني يعرفها.</p>
+    <label for="pw">كلمة السر</label>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="••••••••">
+    <div style="margin-top:12px"><button class="primary" id="loginBtn" style="width:100%">دخول</button></div>
+    <p class="tiny" id="loginMsg" style="margin-top:10px"></p>
+  </section>
+
+  <!-- app -->
+  <section id="appView" class="hide">
+
+    <div class="card">
+      <h2>الأغنية للكل</h2>
+      <div class="row">
+        <div>
+          <div style="font-size:14px">تشغيل الموسيقى في التطبيق</div>
+          <div class="tiny" id="musicHint">لو مقفولة، التطبيق بيسكت عند كل المستخدمين.</div>
+        </div>
+        <div class="row" style="gap:10px">
+          <span class="pill" id="musicPill">—</span>
+          <div class="switch" id="musicSwitch" role="switch" aria-checked="false"><i></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>تنبيه للكل</h2>
+      <label for="annText">نص التنبيه اللي هيظهر لكل المستخدمين</label>
+      <textarea id="annText" rows="3" maxlength="500" placeholder="مثال: تحديث جديد نزل النهاردة، نزّله من الإعدادات."></textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="annSend">إرسال التنبيه</button>
+        <button class="ghost" id="annClear">مسح التنبيه الحالي</button>
+      </div>
+      <div class="tiny" id="annNow" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2>المستخدمين</h2>
+      <div class="row" style="gap:10px;margin-bottom:12px">
+        <div class="stat"><b id="cTotal">—</b><span>إجمالي الأجهزة</span></div>
+        <div class="stat"><b id="c24">—</b><span>استخدموا آخر ٢٤ ساعة</span></div>
+        <div class="stat"><b id="c7">—</b><span>استخدموا آخر ٧ أيام</span></div>
+      </div>
+      <div style="overflow:auto"><table id="devTable"><thead><tr><th>الجهاز</th><th>النسخة</th><th>آخر ظهور</th></tr></thead><tbody></tbody></table></div>
+      <div class="tiny" id="devEmpty" style="margin-top:8px">لسه مفيش أجهزة سجلت. أول ما النسخة الجديدة تفتح عند حد، هيظهر هنا.</div>
+    </div>
+
+    <div class="card">
+      <h2>التحديثات</h2>
+      <div class="tiny" style="margin-bottom:10px">ده اللي التطبيق بيقراه عشان يعرف فيه نسخة جديدة ولا لأ. حذف آخر نسخة بيرجّع اللي قبلها.</div>
+      <div class="grid2">
+        <div><label for="vCode">رقم النسخة (versionCode)</label><input id="vCode" inputmode="numeric" placeholder="28"></div>
+        <div><label for="vName">اسم النسخة</label><input id="vName" placeholder="9.4"></div>
+      </div>
+      <label for="vUrl">لينك ملف الـ APK</label>
+      <input id="vUrl" class="mono" placeholder="https://...">
+      <div class="grid2">
+        <div><label for="vSize">الحجم بالبايت</label><input id="vSize" inputmode="numeric" placeholder="19406929"></div>
+        <div><label for="vSha">sha256</label><input id="vSha" class="mono" placeholder="اختياري"></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="vAdd">انشر النسخة دي</button>
+        <button class="danger" id="vDel">احذف آخر نسخة</button>
+      </div>
+      <div id="vList" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2>مفتاح الذكاء الاصطناعي</h2>
+      <div class="tiny" style="margin-bottom:10px">المفتاح بيتحفظ على السيرفر بس. التطبيق بيبعت السؤال للسيرفر، والسيرفر هو اللي بيكلم المزوّد — المفتاح عمره ما بينزل على تليفون.</div>
+      <div class="grid2">
+        <div><label for="aiProvider">المزوّد</label>
+          <select id="aiProvider">
+            <option value="gemini">Google Gemini</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="openai">OpenAI</option>
+            <option value="groq">Groq</option>
+            <option value="deepseek">DeepSeek</option>
+          </select>
+        </div>
+        <div><label for="aiModel">اسم الموديل</label><input id="aiModel" placeholder="gemini-2.5-flash"></div>
+      </div>
+      <label for="aiKey">المفتاح</label>
+      <input id="aiKey" type="password" autocomplete="off" placeholder="الصق المفتاح هنا">
+      <div class="grid2">
+        <div><label for="aiCap">أقصى عدد طلبات في اليوم</label><input id="aiCap" inputmode="numeric" placeholder="300"></div>
+        <div style="display:flex;align-items:flex-end;gap:8px"><button class="primary" id="aiSave" style="width:100%">حفظ المفتاح</button></div>
+      </div>
+      <div class="tiny" id="aiNow" style="margin-top:10px"></div>
+      <div style="margin-top:10px"><button class="ghost" id="aiClear">امسح المفتاح</button></div>
+    </div>
+
+    <div class="row" style="justify-content:center;margin-top:6px">
+      <button class="ghost" id="refreshBtn">تحديث البيانات</button>
+    </div>
+    <p class="tiny" style="text-align:center;margin-top:14px">قناديل — صنع بواسطة مالك محمد</p>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'https://encqpfuozuuafrjazyka.supabase.co/functions/v1/panel';
+const $ = (id) => document.getElementById(id);
+let token = sessionStorage.getItem('qn_token') || '';
+let state = null;
+
+function toast(msg, isErr){
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => { t.className = 'toast'; }, 3200);
+}
+async function api(path, opts = {}){
+  const headers = { 'content-type': 'application/json' };
+  if (token) headers.authorization = 'Bearer ' + token;
+  const r = await fetch(API + path, { ...opts, headers });
+  let j = null;
+  try { j = await r.json(); } catch {}
+  if (r.status === 401 && path !== '/login') { logout(); throw new Error('auth'); }
+  if (!r.ok || !j || j.ok === false) throw new Error((j && j.error) || ('http ' + r.status));
+  return j;
+}
+function logout(){
+  token = '';
+  sessionStorage.removeItem('qn_token');
+  $('appView').classList.add('hide');
+  $('loginView').classList.remove('hide');
+  $('logoutBtn').classList.add('hide');
+}
+async function login(){
+  const pw = $('pw').value;
+  if (!pw) return;
+  $('loginBtn').disabled = true;
+  $('loginMsg').textContent = '';
+  try {
+    const r = await fetch(API + '/login', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ password: pw }) });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error === 'bad_password' ? 'كلمة السر غلط' : (j.error || 'خطأ'));
+    token = j.token;
+    sessionStorage.setItem('qn_token', token);
+    $('pw').value = '';
+    await load();
+  } catch (e) {
+    $('loginMsg').textContent = e.message === 'bad_password' ? 'كلمة السر غلط.' : ('مش عارف أدخل: ' + e.message);
+  } finally {
+    $('loginBtn').disabled = false;
+  }
+}
+function rel(iso){
+  if (!iso) return '—';
+  const d = (Date.now() - Date.parse(iso)) / 1000;
+  if (d < 60) return 'دلوقتي';
+  if (d < 3600) return 'قبل ' + Math.floor(d/60) + ' دقيقة';
+  if (d < 86400) return 'قبل ' + Math.floor(d/3600) + ' ساعة';
+  return 'قبل ' + Math.floor(d/86400) + ' يوم';
+}
+function render(){
+  if (!state) return;
+  const on = !!state.music;
+  $('musicSwitch').classList.toggle('on', on);
+  $('musicSwitch').setAttribute('aria-checked', on ? 'true' : 'false');
+  const pill = $('musicPill');
+  pill.textContent = on ? 'شغالة' : 'مقفولة';
+  pill.className = 'pill ' + (on ? 'on' : 'off');
+
+  const a = state.announcement;
+  $('annNow').textContent = a ? ('التنبيه الحالي: ' + a.text + ' — ' + rel(a.at)) : 'مفيش تنبيه حالي.';
+  if (a && document.activeElement !== $('annText')) $('annText').value = a.text;
+
+  $('cTotal').textContent = state.counts.total;
+  $('c24').textContent = state.counts.active24h;
+  $('c7').textContent = state.counts.active7d;
+  const tb = $('devTable').querySelector('tbody');
+  tb.innerHTML = '';
+  (state.devices || []).forEach((d) => {
+    const tr = document.createElement('tr');
+    const short = (d.id || '').slice(0, 10);
+    tr.innerHTML = '<td><b>' + short + '</b>' + (d.name ? ' · ' + d.name : '') + '</td><td>' + (d.version || '—') + '</td><td>' + rel(d.last_seen) + '</td>';
+    tb.appendChild(tr);
+  });
+  $('devEmpty').classList.toggle('hide', (state.devices || []).length > 0);
+
+  const vl = $('vList');
+  vl.innerHTML = '';
+  (state.versions || []).forEach((v, idx) => {
+    const div = document.createElement('div');
+    div.className = 'list-item';
+    div.innerHTML = '<div><b>' + v.version_name + '</b> <span class="tiny">(' + v.version_code + ')</span>' +
+      (idx === 0 ? ' <span class="pill on">الحالية</span>' : '') + '</div><div class="tiny">' + rel(v.created_at) + '</div>';
+    vl.appendChild(div);
+  });
+  if (!(state.versions || []).length) vl.innerHTML = '<div class="tiny">مفيش نسخ مسجلة.</div>';
+
+  const ai = state.ai || {};
+  $('aiNow').textContent = ai.configured
+    ? ('المفتاح محفوظ: ' + ai.masked + ' · ' + ai.provider + (ai.model ? ' / ' + ai.model : '') + ' · استُخدم النهاردة ' + ai.todayUsage + ' من ' + ai.dailyCap)
+    : 'مفيش مفتاح محفوظ.';
+  if (ai.provider) $('aiProvider').value = ai.provider;
+  if (ai.model && document.activeElement !== $('aiModel')) $('aiModel').value = ai.model;
+  if (ai.dailyCap) $('aiCap').value = ai.dailyCap;
+}
+async function load(){
+  try {
+    state = await api('/state');
+    $('loginView').classList.add('hide');
+    $('appView').classList.remove('hide');
+    $('logoutBtn').classList.remove('hide');
+    render();
+  } catch (e) {
+    if (e.message !== 'auth') toast('مش عارف أجيب البيانات: ' + e.message, true);
+  }
+}
+async function act(body, okMsg){
+  try {
+    const r = await api('/action', { method:'POST', body: JSON.stringify(body) });
+    if (okMsg) toast(okMsg);
+    await load();
+    return r;
+  } catch (e) {
+    toast('فشل: ' + e.message, true);
+  }
+}
+
+$('loginBtn').onclick = login;
+$('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
+$('logoutBtn').onclick = logout;
+$('refreshBtn').onclick = load;
+$('musicSwitch').onclick = () => act({ type:'music', on: !state.music }, state.music ? 'الموسيقى اتقفلت للكل' : 'الموسيقى اشتغلت للكل');
+$('annSend').onclick = async () => {
+  const text = $('annText').value.trim();
+  if (!text) return toast('اكتب نص التنبيه الأول', true);
+  await act({ type:'announce', text }, 'التنبيه اتبعت للكل');
+};
+$('annClear').onclick = () => act({ type:'announce', text:'' }, 'التنبيه اتشال');
+$('vAdd').onclick = async () => {
+  const versionCode = parseInt($('vCode').value, 10);
+  const url = $('vUrl').value.trim();
+  if (!versionCode || !url) return toast('رقم النسخة واللينك مطلوبين', true);
+  await act({ type:'version.add', versionCode, versionName: $('vName').value.trim() || String(versionCode),
+    url, size: parseInt($('vSize').value, 10) || 0, sha256: $('vSha').value.trim() }, 'النسخة اتنشرت');
+};
+$('vDel').onclick = () => {
+  if (!state.versions || !state.versions.length) return toast('مفيش نسخة تتحذف', true);
+  if (!confirm('تحذف آخر نسخة (' + state.versions[0].version_name + ')؟ اللي قبلها هيرجع هو الحالي.')) return;
+  act({ type:'version.deleteLast' }, 'آخر نسخة اتشالت');
+};
+$('aiSave').onclick = async () => {
+  const key = $('aiKey').value.trim();
+  if (!key) return toast('الصق المفتاح الأول', true);
+  await act({ type:'ai.set', provider: $('aiProvider').value, model: $('aiModel').value.trim(), key,
+    dailyCap: parseInt($('aiCap').value, 10) || 300 }, 'المفتاح اتحفظ على السيرفر');
+  $('aiKey').value = '';
+};
+$('aiClear').onclick = () => {
+  if (!confirm('تمسح مفتاح الذكاء الاصطناعي؟')) return;
+  act({ type:'ai.clear' }, 'المفتاح اتمسح');
+};
+
+if (token) load(); else { $('loginView').classList.remove('hide'); }
+setInterval(() => { if (token) load(); }, 30000);
+</script>
+</body>
+</html>
