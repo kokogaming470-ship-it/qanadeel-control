@@ -175,6 +175,7 @@
         <div>
           <div style="font-size:15px;font-weight:600" id="maintTitle">التطبيق شغال عادي</div>
           <div class="meta" id="maintSub">مفيش صيانة دلوقتي</div>
+          <div class="meta" id="maintWarn" style="display:none;color:#ffb020">الصيانة اللي فات وقتها اتقفلت لوحدها، التطبيق رجع شغال.</div>
         </div>
         <div class="row" style="gap:10px">
           <span class="pill off" id="maintPill">مقفول</span>
@@ -386,6 +387,8 @@ function renderMaintenance(){
   $('maintSub').textContent = m.on
     ? (m.until ? 'هيرجع ' + fmtTime(m.until) : 'من غير وقت رجوع محدد')
     : 'مفيش صيانة دلوقتي';
+  const warn = $('maintWarn');
+  if (warn) warn.style.display = (state.maintenance && state.maintenance.expired) ? 'block' : 'none';
   $('maintFields').classList.toggle('hide', !m.on);
   if (document.activeElement !== $('maintUntil')) $('maintUntil').value = toLocalInput(m.until);
   if (document.activeElement !== $('maintMsg')) $('maintMsg').value = m.message || '';
@@ -495,16 +498,24 @@ $('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
 $('logoutBtn').onclick = logout;
 $('refreshBtn').onclick = load;
 
+function readUntil(){
+  if (!$('maintUntil').value) return { ok:true, until:null };
+  const t = new Date($('maintUntil').value);
+  if (isNaN(t.getTime())) return { ok:false };
+  if (t.getTime() <= Date.now()) return { ok:false, past:true };
+  return { ok:true, until: t.toISOString() };
+}
 $('maintSwitch').onclick = () => {
   const m = state.maintenance || {};
   if (m.on) return act({ type:'maintenance', on:false }, 'الصيانة اتقفلت، التطبيق رجع عادي');
-  const until = $('maintUntil').value ? new Date($('maintUntil').value).toISOString() : null;
-  const message = $('maintMsg').value.trim();
-  act({ type:'maintenance', on:true, until, message }, 'الصيانة شغالة، كل الموبايلات هتشوف الشاشة');
+  const u = readUntil();
+  if (!u.ok) return toast(u.past ? 'الوقت اللي اخترته عدّى. اختار وقت في المستقبل.' : 'الوقت مش مفهوم', true);
+  act({ type:'maintenance', on:true, until:u.until, message: $('maintMsg').value.trim() }, 'الصيانة شغالة، كل الموبايلات هتشوف الشاشة');
 };
 $('maintSave').onclick = () => {
-  const until = $('maintUntil').value ? new Date($('maintUntil').value).toISOString() : null;
-  act({ type:'maintenance', on:true, until, message: $('maintMsg').value.trim() }, 'إعدادات الصيانة اتحفظت');
+  const u = readUntil();
+  if (!u.ok) return toast(u.past ? 'الوقت اللي اخترته عدّى. اختار وقت في المستقبل.' : 'الوقت مش مفهوم', true);
+  act({ type:'maintenance', on:true, until:u.until, message: $('maintMsg').value.trim() }, 'إعدادات الصيانة اتحفظت');
 };
 
 $('annSend').onclick = async () => {
