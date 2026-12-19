@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070d18">
+<meta name="robots" content="noindex, nofollow">
+<title>قناديل — لوحة التحكم</title>
+<style>
+  :root{
+    --bg:#04070e; --bg2:#070d18;
+    --glass:rgba(20,31,49,.55); --glass2:rgba(13,21,35,.62);
+    --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+    --amber:#f0c179; --amber2:#d99f42; --amber-soft:rgba(240,193,121,.14); --amber-line:rgba(240,193,121,.42);
+    --text:#eef3fa; --muted:#93a6c2; --muted2:#6f809a;
+    --green:#4fe0aa; --green-soft:rgba(79,224,170,.14); --green-line:rgba(79,224,170,.42);
+    --red:#ff8080; --red-soft:rgba(255,128,128,.12); --red-line:rgba(255,128,128,.4);
+    --radius:22px;
+    --ease:cubic-bezier(.22,1,.36,1);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text)}
+  body{
+    font-family:"SF Arabic","Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+    font-size:16px;line-height:1.65;min-height:100vh;overflow-x:hidden;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #16243a 0%, rgba(4,7,14,0) 60%),
+      linear-gradient(180deg,#04070e 0%,#03060c 100%);
+  }
+  .aurora{position:fixed;inset:-20% -10%;z-index:0;pointer-events:none;filter:blur(70px);opacity:.55}
+  .aurora i{position:absolute;display:block;border-radius:50%;mix-blend-mode:screen}
+  .aurora i:nth-child(1){width:52vw;height:52vw;left:-8vw;top:-6vw;background:radial-gradient(circle at 30% 30%,rgba(240,193,121,.35),rgba(240,193,121,0) 62%);animation:drift1 22s var(--ease) infinite alternate}
+  .aurora i:nth-child(2){width:46vw;height:46vw;right:-10vw;top:18vh;background:radial-gradient(circle at 60% 40%,rgba(76,150,255,.30),rgba(76,150,255,0) 64%);animation:drift2 27s var(--ease) infinite alternate}
+  .aurora i:nth-child(3){width:60vw;height:60vw;left:10vw;bottom:-22vh;background:radial-gradient(circle at 50% 50%,rgba(79,224,170,.18),rgba(79,224,170,0) 66%);animation:drift3 32s var(--ease) infinite alternate}
+  @keyframes drift1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(6vw,4vh,0) scale(1.12)}}
+  @keyframes drift2{from{transform:translate3d(0,0,0) scale(1.05)}to{transform:translate3d(-5vw,6vh,0) scale(.95)}}
+  @keyframes drift3{from{transform:translate3d(0,0,0) scale(.98)}to{transform:translate3d(4vw,-5vh,0) scale(1.1)}}
+  .shell{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:0 18px 44px}
+  .top{
+    position:sticky;top:0;z-index:20;
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:14px 18px;margin:0 -18px 14px;
+    background:linear-gradient(180deg,rgba(5,9,17,.86) 0%,rgba(5,9,17,.45) 70%,rgba(5,9,17,0) 100%);
+    backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .mark{
+    position:relative;width:40px;height:40px;border-radius:14px;flex:0 0 auto;
+    background:linear-gradient(160deg,#ffe3b0,#d99f42 62%,#b57d2c);
+    box-shadow:0 8px 26px rgba(240,193,121,.32), inset 0 1px 0 rgba(255,255,255,.65);
+    display:grid;place-items:center;color:#241706;font-weight:800;font-size:18px;
+    overflow:hidden;animation:markFloat 6s ease-in-out infinite;
+  }
+  .mark::after{content:"";position:absolute;inset:-40% -120%;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%);transform:translateX(-60%);animation:sheen 5.5s ease-in-out infinite}
+  @keyframes sheen{0%,72%{transform:translateX(-80%)}88%,100%{transform:translateX(90%)}}
+  @keyframes markFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+  .brand h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.2px}
+  .brand .sub{font-size:12.5px;color:var(--muted2);margin-top:-3px}
+  .icon-btn{
+    width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+    background:var(--glass);border:1px solid var(--line);color:var(--muted);cursor:pointer;font-size:15px;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    transition:transform .18s var(--ease),background .18s var(--ease),color .18s var(--ease);
+  }
+  .icon-btn:hover{color:var(--text);background:rgba(255,255,255,.07)}
+  .icon-btn:active{transform:scale(.94)}
+  .card{
+    position:relative;
+    background:linear-gradient(180deg,var(--glass) 0%,var(--glass2) 100%);
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 18px;margin:0 0 16px;
+    box-shadow:0 18px 40px -18px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.06);
+    backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+    animation:rise .55s var(--ease) both;
+    transition:border-color .25s var(--ease),box-shadow .25s var(--ease),transform .25s var(--ease);
+  }
+  .card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
+    background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,0) 45%,rgba(240,193,121,.12));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+  .card:hover{border-color:var(--line2);box-shadow:0 24px 50px -20px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.08)}
+  .card:nth-of-type(1){animation-delay:.02s}
+  .card:nth-of-type(2){animation-delay:.08s}
+  .card:nth-of-type(3){animation-delay:.14s}
+  .card:nth-of-type(4){animation-delay:.2s}
+  .card:nth-of-type(5){animation-delay:.26s}
+  .card:nth-of-type(6){animation-delay:.32s}
+  @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.99)}to{opacity:1;transform:none}}
+  .card-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .card-head .ico{
+    width:34px;height:34px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;
+    background:linear-gradient(160deg,rgba(240,193,121,.22),rgba(240,193,121,.06));
+    border:1px solid rgba(240,193,121,.28);color:var(--amber);font-size:15px;
+    box-shadow:0 6px 18px -8px rgba(240,193,121,.5);
+  }
+  .card-head h2,.card-head .title{margin:0;font-size:16.5px;font-weight:700}
+  .sub{color:var(--muted);font-size:13.5px;margin:2px 0 12px}
+  .hint{color:var(--muted2);font-size:12.5px;margin-top:8px}
+  .group-title{font-size:12.5px;color:var(--muted2);letter-spacing:.4px;margin:16px 0 8px;font-weight:600}
+  .divider{height:1px;background:linear-gradient(90deg,transparent,var(--line2),transparent);margin:14px 0}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 4px}
+  .stat{
+    background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+    border:1px solid var(--line);border-radius:16px;padding:12px 10px;text-align:center;
+    transition:transform .2s var(--ease),border-color .2s var(--ease);
+  }
+  .stat:hover{transform:translateY(-2px);border-color:var(--line2)}
+  .stat b{display:block;font-size:22px;font-weight:800;color:var(--amber);letter-spacing:.5px;
+    text-shadow:0 0 22px rgba(240,193,121,.35)}
+  .stat span{font-size:11.5px;color:var(--muted2)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .list{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+  .list .item{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:11px 13px;border-radius:14px;border:1px solid var(--line);
+    background:rgba(255,255,255,.035);
+    transition:background .2s var(--ease),border-color .2s var(--ease);
+  }
+  .list .item:hover{background:rgba(255,255,255,.06);border-color:var(--line2)}
+  .who{font-weight:600;font-size:14.5px}
+  .meta{font-size:12.5px;color:var(--muted2)}
+  .empty{color:var(--muted2);font-size:13.5px;text-align:center;padding:16px 0}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;direction:ltr;text-align:left;word-break:break-all}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;
+    font-size:12px;font-weight:700;border:1px solid transparent;white-space:nowrap;
+  }
+  .pill.on{color:var(--green);background:var(--green-soft);border-color:var(--green-line);box-shadow:0 0 18px -6px rgba(79,224,170,.6)}
+  .pill.off{color:var(--muted);background:rgba(255,255,255,.05);border-color:var(--line)}
+  .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;
+    color:var(--amber);background:var(--amber-soft);border:1px solid var(--amber-line)}
+  .switch{
+    position:relative;width:54px;height:31px;border-radius:999px;flex:0 0 auto;cursor:pointer;
+    background:rgba(255,255,255,.08);border:1px solid var(--line2);
+    transition:background .28s var(--ease),border-color .28s var(--ease),box-shadow .28s var(--ease);
+  }
+  .switch i{
+    position:absolute;top:50%;inset-inline-start:4px;width:23px;height:23px;border-radius:50%;
+    background:linear-gradient(180deg,#fff,#c9d4e4);transform:translateY(-50%);
+    transition:inset-inline-start .3s var(--ease),background .28s var(--ease),box-shadow .28s var(--ease);
+    box-shadow:0 2px 6px rgba(0,0,0,.45);
+  }
+  .switch.on{background:linear-gradient(90deg,rgba(79,224,170,.9),rgba(79,224,170,.55));border-color:var(--green-line);box-shadow:0 0 22px -4px rgba(79,224,170,.6)}
+  .switch.on i{inset-inline-start:calc(100% - 27px);background:#fff}
+  .switch.warn.on{background:linear-gradient(90deg,rgba(255,128,128,.95),rgba(255,128,128,.6));border-color:var(--red-line);box-shadow:0 0 22px -4px rgba(255,128,128,.6)}
+  .f{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 6px;font-weight:600}
+  input,textarea,select{
+    width:100%;padding:12px 13px;border-radius:14px;color:var(--text);font:inherit;font-size:14.5px;
+    background:rgba(255,255,255,.045);border:1px solid var(--line);
+    transition:border-color .2s var(--ease),background .2s var(--ease),box-shadow .2s var(--ease);
+  }
+  input:focus,textarea:focus,select:focus{
+    outline:none;border-color:var(--amber-line);background:rgba(255,255,255,.07);
+    box-shadow:0 0 0 4px rgba(240,193,121,.10);
+  }
+  textarea{min-height:86px;resize:vertical;line-height:1.6}
+  input[type=datetime-local]{direction:ltr;text-align:right}
+  button{font:inherit;cursor:pointer;border-radius:14px;transition:transform .16s var(--ease),box-shadow .22s var(--ease),background .22s var(--ease),border-color .22s var(--ease),opacity .2s}
+  .primary{
+    padding:12px 18px;border:none;font-weight:700;color:#241706;
+    background:linear-gradient(160deg,#ffdfae,#e9b160 55%,#cf9440);
+    box-shadow:0 12px 28px -12px rgba(240,193,121,.8), inset 0 1px 0 rgba(255,255,255,.6);
+  }
+  .primary:hover{transform:translateY(-1px);box-shadow:0 16px 34px -12px rgba(240,193,121,.9), inset 0 1px 0 rgba(255,255,255,.65)}
+  .primary:active{transform:translateY(0) scale(.985)}
+  .primary:disabled{opacity:.55;cursor:default;transform:none;box-shadow:none}
+  .ghost{padding:11px 16px;font-weight:600;color:var(--text);background:rgba(255,255,255,.055);border:1px solid var(--line2)}
+  .ghost:hover{background:rgba(255,255,255,.1)}
+  .ghost:active{transform:scale(.985)}
+  .danger{padding:9px 14px;font-weight:700;color:var(--red);background:var(--red-soft);border:1px solid var(--red-line)}
+  .danger:hover{background:rgba(255,128,128,.2)}
+  .btn-sm{padding:8px 13px;font-size:13px;border-radius:11px}
+  .block{width:100%;display:block}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .login-wrap{min-height:100vh;display:grid;place-items:center;padding:24px}
+  .login{
+    position:relative;width:100%;max-width:390px;padding:30px 24px 26px;border-radius:26px;
+    background:linear-gradient(180deg,rgba(22,34,53,.75),rgba(11,18,30,.8));
+    border:1px solid var(--line2);
+    box-shadow:0 30px 70px -30px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.08);
+    backdrop-filter:blur(26px) saturate(160%);-webkit-backdrop-filter:blur(26px) saturate(160%);
+    animation:rise .6s var(--ease) both;text-align:center;
+  }
+  .login .mark{margin:0 auto 14px;width:52px;height:52px;border-radius:18px;font-size:22px}
+  .login h1{margin:0 0 4px;font-size:21px}
+  .login p{margin:0 0 18px;color:var(--muted2);font-size:13.5px}
+  .login input{margin-bottom:12px;text-align:center;letter-spacing:.2em}
+  #loginMsg{min-height:20px;color:var(--red);font-size:13px;margin-top:10px}
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translate(-50%,26px);z-index:60;
+    max-width:min(92vw,420px);padding:12px 18px;border-radius:16px;font-size:14px;font-weight:600;
+    color:var(--text);background:rgba(18,28,44,.9);border:1px solid var(--green-line);
+    box-shadow:0 18px 40px -16px rgba(0,0,0,.85), 0 0 26px -10px rgba(79,224,170,.5);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    opacity:0;pointer-events:none;transition:opacity .28s var(--ease),transform .28s var(--ease);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.err{border-color:var(--red-line);box-shadow:0 18px 40px -16px rgba(0,0,0,.85), 0 0 26px -10px rgba(255,128,128,.55)}
+  .credit{text-align:center;color:var(--muted2);font-size:12px;margin:18px 0 0}
+  .hide{display:none !important}
+  @media (max-width:420px){
+    .shell{padding:0 14px 36px}
+    .card{padding:17px 15px;border-radius:19px}
+    .stats{gap:8px}
+    .stat b{font-size:19px}
+    .grid2{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<!-- login -->
+<div id="loginView" class="login-wrap hide">
+  <div class="login">
+    <div class="mark">ق</div>
+    <h1>قناديل</h1>
+    <p>لوحة التحكم — لك وحدك</p>
+    <label class="f" for="pw">كلمة السر</label>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="••••••••">
+    <div style="height:14px"></div>
+    <button class="primary block" id="loginBtn">دخول</button>
+    <p id="loginMsg" style="margin:12px 0 0;color:#ffb0b0"></p>
+  </div>
+</div>
+
+<!-- app -->
+<div id="appView" class="hide">
+  <div class="shell">
+    <div class="top">
+      <div class="brand">
+        <div class="mark">ق</div>
+        <div>
+          <h1>قناديل</h1>
+          <div class="sub">لوحة التحكم</div>
+        </div>
+      </div>
+      <button class="icon-btn" id="logoutBtn" title="خروج">خروج</button>
+    </div>
+
+    <!-- maintenance -->
+    <section class="card">
+      <div class="card-head"><span class="ico">⏸</span><h2>وضع الصيانة</h2></div>
+      <div class="hint">لما تشغّله، كل الموبايلات بتقفل التطبيق وتشوف شاشة صيانة بالوقت اللي تحدده. استخدمه وقت ما تنزّل تحديث.</div>
+      <div class="row" style="margin-bottom:4px">
+        <div>
+          <div style="font-size:15px;font-weight:600" id="maintTitle">التطبيق شغال عادي</div>
+          <div class="meta" id="maintSub">مفيش صيانة دلوقتي</div>
+          <div class="meta" id="maintWarn" style="display:none;color:#ffb020">الصيانة اللي فات وقتها اتقفلت لوحدها، التطبيق رجع شغال.</div>
+        </div>
+        <div class="row" style="gap:10px">
+          <span class="pill off" id="maintPill">مقفول</span>
+          <div class="switch warn" id="maintSwitch" role="switch" aria-checked="false"><i></i></div>
+        </div>
+      </div>
+      <div id="maintFields" class="hide">
+        <label class="f" for="maintUntil">الصيانة تخلص امتى؟</label>
+        <input id="maintUntil" type="datetime-local">
+        <label class="f" for="maintMsg">الرسالة اللي تظهر للمستخدم</label>
+        <textarea id="maintMsg" maxlength="300" placeholder="بنحدّث التطبيق دلوقتي. هنرجع خلال دقايق."></textarea>
+        <div style="height:12px"></div>
+        <button class="primary block" id="maintSave">حفظ إعدادات الصيانة</button>
+      </div>
+    </section>
+
+    <!-- announcement -->
+    <section class="card">
+      <div class="card-head"><span class="ico">📣</span><h2>تنبيه للكل</h2></div>
+      <div class="hint">رسالة بتظهر لكل المستخدمين مرة واحدة.</div>
+      <textarea id="annText" maxlength="500" placeholder="مثال: تحديث جديد نزل النهاردة، نزّله من الإعدادات."></textarea>
+      <div style="height:12px"></div>
+      <div class="row">
+        <button class="primary" id="annSend" style="flex:1">إرسال</button>
+        <button class="ghost" id="annClear">مسح</button>
+      </div>
+      <div class="meta" id="annNow" style="margin-top:12px"></div>
+    </section>
+
+    <!-- remote settings -->
+    <section class="card">
+      <div class="card-head"><span class="ico">⚙</span><h2>إعدادات التطبيق عن بُعد</h2></div>
+      <div class="hint">أي حاجة هنا تتغير من غير ما تنزّل نسخة جديدة. التطبيق بيقراها مع كل تحديث للحالة.</div>
+
+      <div class="group-title">الأذكار</div>
+      <div class="grid2">
+        <div><label class="f" for="sAdhkarTarget">العدد الافتراضي للذكر</label><input id="sAdhkarTarget" inputmode="numeric" placeholder="33"></div>
+        <div><label class="f" for="sAdhkarMorning">عدّاد أذكار الصباح</label><input id="sAdhkarMorning" inputmode="numeric" placeholder="1"></div>
+      </div>
+      <label class="f" for="sAdhkarEvening">عدّاد أذكار المساء</label>
+      <input id="sAdhkarEvening" inputmode="numeric" placeholder="1">
+
+      <div class="group-title">التسبيح</div>
+      <div class="grid2">
+        <div><label class="f" for="sTasbeehTarget">الهدف</label><input id="sTasbeehTarget" inputmode="numeric" placeholder="33"></div>
+        <div>
+          <label class="f">الاهتزاز</label>
+          <div class="row" style="min-height:48px"><span class="pill off" id="sVibPill">مقفول</span><div class="switch" id="sVibrate" role="switch" aria-checked="false"><i></i></div></div>
+        </div>
+      </div>
+      <div class="row" style="min-height:48px;margin-top:6px">
+        <div><div style="font-size:15px">صوت التسبيح</div><div class="meta">نقرة صوت خفيفة مع كل عدّة</div></div>
+        <div class="switch" id="sSound" role="switch" aria-checked="false"><i></i></div>
+      </div>
+
+      <div class="group-title">ترتيب الصفحة الرئيسية</div>
+      <label class="f" for="sHome">الأقسام بالترتيب، مفصولة بفاصلة</label>
+      <input id="sHome" class="mono" placeholder="adhkar, tasbeeh, qibla, quran, alerts">
+      <div class="meta">الأسماء المتاحة: adhkar · tasbeeh · qibla · quran · alerts</div>
+
+      <div class="group-title">إعدادات إضافية (مفتاح = قيمة)</div>
+      <textarea id="sCustom" class="mono" placeholder="welcomeText = أهلاً بيك في قناديل&#10;showUpdateCard = true&#10;maxAdhkarPerDay = 5"></textarea>
+      <div class="meta">أي سطر بالشكل ده التطبيق بيستلمه في settings.custom ويستخدمه من غير تحديث.</div>
+
+      <div style="height:14px"></div>
+      <button class="primary block" id="settingsSave">حفظ الإعدادات</button>
+    </section>
+
+    <!-- users -->
+    <section class="card">
+      <div class="card-head"><span class="ico">📱</span><h2>المستخدمين</h2></div>
+      <div class="hint">الموبايلات اللي فتحت التطبيق وسجلت مع اللوحة.</div>
+      <div class="stats">
+        <div class="stat"><b id="cTotal">—</b><span>إجمالي الأجهزة</span></div>
+        <div class="stat"><b id="c24">—</b><span>آخر ٢٤ ساعة</span></div>
+        <div class="stat"><b id="c7">—</b><span>آخر ٧ أيام</span></div>
+      </div>
+      <div class="list" id="devList"></div>
+      <div class="empty hide" id="devEmpty">لسه مفيش أجهزة. أول ما التطبيق يفتح عند حد هيظهر هنا باسم موبايله.</div>
+    </section>
+
+    <!-- versions -->
+    <section class="card">
+      <div class="card-head"><span class="ico">⬆</span><h2>التحديثات</h2></div>
+      <div class="hint">النسخة الجديدة بتتسجل مسودة الأول. مفيش موبايل بيشوفها غير لما تدوس نشر.</div>
+      <div class="list" id="vList"></div>
+      <div class="divider"></div>
+      <div class="group-title">نسخة جديدة</div>
+      <div class="grid2">
+        <div><label class="f" for="vCode">رقم النسخة</label><input id="vCode" inputmode="numeric" placeholder="32"></div>
+        <div><label class="f" for="vName">اسم النسخة</label><input id="vName" placeholder="9.8"></div>
+      </div>
+      <label class="f" for="vUrl">لينك ملف الـ APK</label>
+      <input id="vUrl" class="mono" placeholder="https://...">
+      <div class="grid2">
+        <div><label class="f" for="vSize">الحجم بالبايت</label><input id="vSize" inputmode="numeric" placeholder="18219160"></div>
+        <div><label class="f" for="vSha">sha256</label><input id="vSha" class="mono" placeholder="اختياري"></div>
+      </div>
+      <label class="f" for="vNew">الجديد في النسخة</label>
+      <textarea id="vNew" maxlength="1000" placeholder="شاشة الصيانة، تحسين سرعة الفتح"></textarea>
+      <label class="f" for="vFixed">اللي اتصلح</label>
+      <textarea id="vFixed" maxlength="1000" placeholder="الشاشة السودة بعد الرجوع من أي صفحة"></textarea>
+      <div style="height:14px"></div>
+      <button class="primary block" id="vAdd">احفظها كمسودة</button>
+    </section>
+
+    <!-- ai -->
+    <section class="card">
+      <div class="card-head"><span class="ico">✦</span><h2>مفتاح الذكاء الاصطناعي</h2></div>
+      <div class="hint">المفتاح بيتحفظ على السيرفر بس. التطبيق بيبعت السؤال للسيرفر، والمفتاح عمره ما بينزل على تليفون.</div>
+      <div class="row" style="margin-bottom:6px">
+        <span class="meta" id="aiNow">—</span>
+      </div>
+      <label class="f" for="aiProvider">المزوّد</label>
+      <select id="aiProvider">
+        <option value="gemini">Google Gemini</option>
+        <option value="openrouter">OpenRouter</option>
+        <option value="openai">OpenAI</option>
+        <option value="groq">Groq</option>
+        <option value="deepseek">DeepSeek</option>
+      </select>
+      <label class="f" for="aiModel">اسم الموديل</label>
+      <input id="aiModel" placeholder="gemini-2.5-flash">
+      <label class="f" for="aiKey">المفتاح</label>
+      <input id="aiKey" type="password" autocomplete="off" placeholder="الصق المفتاح هنا">
+      <label class="f" for="aiCap">أقصى عدد طلبات في اليوم</label>
+      <input id="aiCap" inputmode="numeric" placeholder="300">
+      <div style="height:14px"></div>
+      <button class="primary block" id="aiSave">حفظ المفتاح</button>
+      <div style="height:10px"></div>
+      <button class="ghost block" id="aiClear">امسح المفتاح</button>
+    </section>
+
+    <div style="text-align:center;margin:6px 0 2px">
+      <button class="ghost" id="refreshBtn">تحديث البيانات</button>
+    </div>
+    <p class="credit">صنع بواسطة <b>مالك</b></p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = location.hostname.endsWith('github.io')
+  ? 'https://encqpfuozuuafrjazyka.supabase.co/functions/v1/panel'
+  : '/api';
+const $ = (id) => document.getElementById(id);
+let token = sessionStorage.getItem('qn_token') || '';
+let state = null;
+
+function esc(t){ return String(t).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg, isErr){
+  const t = $('toast'); t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(t._h); t._h = setTimeout(() => { t.className = 'toast'; }, 3400);
+}
+async function api(path, opts = {}){
+  const headers = { 'content-type': 'application/json' };
+  if (token) headers.authorization = 'Bearer ' + token;
+  const r = await fetch(API + path, { ...opts, headers });
+  let j = null; try { j = await r.json(); } catch {}
+  if (r.status === 401 && path !== '/login') { logout(); throw new Error('auth'); }
+  if (!r.ok || !j || j.ok === false) throw new Error((j && j.error) || ('http ' + r.status));
+  return j;
+}
+function logout(){
+  token = ''; sessionStorage.removeItem('qn_token');
+  $('appView').classList.add('hide'); $('loginView').classList.remove('hide');
+}
+async function login(){
+  const pw = $('pw').value; if (!pw) return;
+  $('loginBtn').disabled = true; $('loginMsg').textContent = '';
+  try {
+    const r = await fetch(API + '/login', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ password: pw }) });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error === 'bad_password' ? 'كلمة السر غلط' : (j.error || 'خطأ'));
+    token = j.token; sessionStorage.setItem('qn_token', token);
+    $('pw').value = ''; await load();
+  } catch (e) {
+    $('loginMsg').textContent = e.message === 'bad_password' ? 'كلمة السر غلط.' : ('مش عارف أدخل: ' + e.message);
+  } finally { $('loginBtn').disabled = false; }
+}
+function rel(iso){
+  if (!iso) return '—';
+  const d = (Date.now() - Date.parse(iso)) / 1000;
+  if (d < 60) return 'دلوقتي';
+  if (d < 3600) return 'قبل ' + Math.floor(d/60) + ' دقيقة';
+  if (d < 86400) return 'قبل ' + Math.floor(d/3600) + ' ساعة';
+  return 'قبل ' + Math.floor(d/86400) + ' يوم';
+}
+function fmtTime(iso){
+  try { return new Date(iso).toLocaleString('ar-EG', { hour:'2-digit', minute:'2-digit', day:'numeric', month:'short' }); }
+  catch { return iso; }
+}
+function toLocalInput(iso){
+  if (!iso) return '';
+  const d = new Date(iso);
+  const p = (n) => String(n).padStart(2,'0');
+  return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function renderMaintenance(){
+  const m = state.maintenance || { on:false, until:null, message:'' };
+  $('maintSwitch').classList.toggle('on', !!m.on);
+  $('maintSwitch').setAttribute('aria-checked', m.on ? 'true' : 'false');
+  const pill = $('maintPill');
+  pill.textContent = m.on ? 'شغال' : 'مقفول';
+  pill.className = 'pill ' + (m.on ? 'warn' : 'off');
+  $('maintTitle').textContent = m.on ? 'التطبيق مقفول للصيانة' : 'التطبيق شغال عادي';
+  $('maintSub').textContent = m.on
+    ? (m.until ? 'هيرجع ' + fmtTime(m.until) : 'من غير وقت رجوع محدد')
+    : 'مفيش صيانة دلوقتي';
+  const warn = $('maintWarn');
+  if (warn) warn.style.display = (state.maintenance && state.maintenance.expired) ? 'block' : 'none';
+  $('maintFields').classList.toggle('hide', !m.on);
+  if (document.activeElement !== $('maintUntil')) $('maintUntil').value = toLocalInput(m.until);
+  if (document.activeElement !== $('maintMsg')) $('maintMsg').value = m.message || '';
+}
+function render(){
+  if (!state) return;
+  renderMaintenance();
+
+  const a = state.announcement;
+  $('annNow').textContent = a ? ('التنبيه الحالي: ' + a.text + ' — ' + rel(a.at)) : 'مفيش تنبيه حالي.';
+  if (a && document.activeElement !== $('annText')) $('annText').value = a.text;
+
+  $('cTotal').textContent = state.counts.total;
+  $('c24').textContent = state.counts.active24h;
+  $('c7').textContent = state.counts.active7d;
+
+  const dl = $('devList'); dl.innerHTML = '';
+  (state.devices || []).forEach((d) => {
+    const nm = (d.name || '').trim();
+    const div = document.createElement('div');
+    div.className = 'item';
+    div.innerHTML = '<div><div class="who">' + (nm ? esc(nm) : 'جهاز غير معروف') + '</div>' +
+      '<div class="meta">النسخة ' + (d.version || '—') + ' · ' + rel(d.last_seen) + '</div></div>' +
+      '<span class="pill off">' + (d.version || '—') + '</span>';
+    dl.appendChild(div);
+  });
+  $('devEmpty').classList.toggle('hide', (state.devices || []).length > 0);
+
+  const st = state.settings || {};
+  const ad = st.adhkar || {}, ts = st.tasbeeh || {}, home = st.home || {};
+  if (document.activeElement !== $('sAdhkarTarget')) $('sAdhkarTarget').value = ad.defaultTarget ?? '';
+  if (document.activeElement !== $('sAdhkarMorning')) $('sAdhkarMorning').value = ad.morningCount ?? '';
+  if (document.activeElement !== $('sAdhkarEvening')) $('sAdhkarEvening').value = ad.eveningCount ?? '';
+  if (document.activeElement !== $('sTasbeehTarget')) $('sTasbeehTarget').value = ts.target ?? '';
+  $('sVibrate').classList.toggle('on', !!ts.vibrate);
+  $('sSound').classList.toggle('on', !!ts.sound);
+  $('sVibPill').textContent = ts.vibrate ? 'شغال' : 'مقفول';
+  $('sVibPill').className = 'pill ' + (ts.vibrate ? 'on' : 'off');
+  if (document.activeElement !== $('sHome')) $('sHome').value = (home.sections || []).join(', ');
+  if (document.activeElement !== $('sCustom')) {
+    $('sCustom').value = Object.entries(st.custom || {}).map(([k, v]) => k + ' = ' + v).join('\n');
+  }
+
+  const vl = $('vList'); vl.innerHTML = '';
+  const published = (state.versions || []).filter((v) => !v.draft);
+  const currentCode = published.length ? published[0].version_code : null;
+  (state.versions || []).forEach((v) => {
+    const div = document.createElement('div');
+    div.className = 'item';
+    const cl = [];
+    if (v.changelog_new) cl.push('جديد: ' + esc(v.changelog_new));
+    if (v.changelog_fixed) cl.push('اتصلح: ' + esc(v.changelog_fixed));
+    const badge = v.draft
+      ? '<span class="badge">مسودة</span>'
+      : (v.version_code === currentCode ? '<span class="pill on">المنشورة</span>' : '<span class="pill off">قديمة</span>');
+    div.innerHTML = '<div style="flex:1;min-width:0"><div class="who">' + esc(v.version_name) + ' <span class="meta">(' + v.version_code + ')</span></div>' +
+      (cl.length ? '<div class="meta">' + cl.join(' · ') + '</div>' : '') +
+      '<div class="meta">' + rel(v.created_at) + '</div></div>' +
+      '<div style="display:flex;gap:8px;align-items:center">' + badge +
+      (v.draft ? '<button class="primary btn-sm" data-publish="' + v.version_code + '">نشر</button>' : '') +
+      '<button class="danger btn-sm" data-del="' + v.version_code + '">حذف</button></div>';
+    vl.appendChild(div);
+  });
+  if (!(state.versions || []).length) vl.innerHTML = '<div class="empty">مفيش نسخ مسجلة.</div>';
+  vl.querySelectorAll('[data-publish]').forEach((btn) => {
+    btn.onclick = () => {
+      const code = Number(btn.getAttribute('data-publish'));
+      if (!confirm('تنشر النسخة دي لكل المستخدمين؟')) return;
+      act({ type:'version.publish', versionCode: code }, 'النسخة اتنشرت');
+    };
+  });
+  vl.querySelectorAll('[data-del]').forEach((btn) => {
+    btn.onclick = () => {
+      const code = Number(btn.getAttribute('data-del'));
+      if (!confirm('تحذف النسخة ' + code + '؟')) return;
+      act({ type:'version.delete', versionCode: code }, 'النسخة اتشالت');
+    };
+  });
+
+  const ai = state.ai || {};
+  $('aiNow').textContent = ai.configured
+    ? ('محفوظ: ' + ai.masked + ' · ' + ai.provider + (ai.model ? ' / ' + ai.model : '') + ' · استُخدم النهاردة ' + ai.todayUsage + ' من ' + ai.dailyCap)
+    : 'مفيش مفتاح محفوظ.';
+  if (ai.provider) $('aiProvider').value = ai.provider;
+  if (ai.model && document.activeElement !== $('aiModel')) $('aiModel').value = ai.model;
+  if (ai.dailyCap) $('aiCap').value = ai.dailyCap;
+}
+async function load(){
+  try {
+    state = await api('/state');
+    $('loginView').classList.add('hide'); $('appView').classList.remove('hide');
+    render();
+  } catch (e) {
+    if (e.message !== 'auth') toast('مش عارف أجيب البيانات: ' + e.message, true);
+  }
+}
+async function act(body, okMsg){
+  try {
+    await api('/action', { method:'POST', body: JSON.stringify(body) });
+    if (okMsg) toast(okMsg);
+    await load();
+  } catch (e) { toast('فشل: ' + e.message, true); }
+}
+
+$('loginBtn').onclick = login;
+$('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
+$('logoutBtn').onclick = logout;
+$('refreshBtn').onclick = load;
+
+function readUntil(){
+  if (!$('maintUntil').value) return { ok:true, until: new Date(Date.now() + 1800000).toISOString(), defaulted:true };
+  const t = new Date($('maintUntil').value);
+  if (isNaN(t.getTime())) return { ok:false };
+  if (t.getTime() <= Date.now()) return { ok:false, past:true };
+  return { ok:true, until: t.toISOString() };
+}
+$('maintSwitch').onclick = () => {
+  const m = state.maintenance || {};
+  if (m.on) return act({ type:'maintenance', on:false }, 'الصيانة اتقفلت، التطبيق رجع عادي');
+  const u = readUntil();
+  if (!u.ok) return toast(u.past ? 'الوقت اللي اخترته عدّى. اختار وقت في المستقبل.' : 'الوقت مش مفهوم', true);
+  const when = u.defaulted ? '٣٠ دقيقة من دلوقتي (أقصى مدة)' : new Date(u.until).toLocaleString('ar-EG');
+  if (!confirm('تشغّل وضع الصيانة؟ كل الموبايلات هتقفل لحد ' + when)) return;
+  act({ type:'maintenance', on:true, until:u.until, message: $('maintMsg').value.trim() }, 'الصيانة شغالة، كل الموبايلات هتشوف الشاشة');
+};
+$('maintSave').onclick = () => {
+  const u = readUntil();
+  if (!u.ok) return toast(u.past ? 'الوقت اللي اخترته عدّى. اختار وقت في المستقبل.' : 'الوقت مش مفهوم', true);
+  act({ type:'maintenance', on:true, until:u.until, message: $('maintMsg').value.trim() }, 'إعدادات الصيانة اتحفظت');
+};
+
+$('annSend').onclick = async () => {
+  const text = $('annText').value.trim();
+  if (!text) return toast('اكتب نص التنبيه الأول', true);
+  await act({ type:'announce', text }, 'التنبيه اتبعت للكل');
+};
+$('annClear').onclick = () => act({ type:'announce', text:'' }, 'التنبيه اتشال');
+
+$('vAdd').onclick = async () => {
+  const versionCode = parseInt($('vCode').value, 10);
+  const url = $('vUrl').value.trim();
+  if (!versionCode || !url) return toast('رقم النسخة واللينك مطلوبين', true);
+  await act({ type:'version.add', versionCode, versionName: $('vName').value.trim() || String(versionCode),
+    url, size: parseInt($('vSize').value, 10) || 0, sha256: $('vSha').value.trim(),
+    changelogNew: $('vNew').value.trim(), changelogFixed: $('vFixed').value.trim() }, 'اتحفظت كمسودة. دوس نشر لما تكون جاهز');
+  ['vCode','vName','vUrl','vSize','vSha','vNew','vFixed'].forEach((id) => { $(id).value = ''; });
+};
+
+$('sVibrate').onclick = () => {
+  const on = !(state.settings && state.settings.tasbeeh && state.settings.tasbeeh.vibrate);
+  act({ type:'settings.set', settings:{ tasbeeh:{ vibrate: on } } }, on ? 'الاهتزاز شغال' : 'الاهتزاز مقفول');
+};
+$('sSound').onclick = () => {
+  const on = !(state.settings && state.settings.tasbeeh && state.settings.tasbeeh.sound);
+  act({ type:'settings.set', settings:{ tasbeeh:{ sound: on } } }, on ? 'صوت التسبيح شغال' : 'صوت التسبيح مقفول');
+};
+$('settingsSave').onclick = async () => {
+  const custom = {};
+  $('sCustom').value.split('\n').forEach((line) => {
+    const i = line.indexOf('=');
+    if (i > 0) {
+      const k = line.slice(0, i).trim();
+      let v = line.slice(i + 1).trim();
+      if (k) custom[k] = v;
+    }
+  });
+  const sections = $('sHome').value.split(',').map((x) => x.trim()).filter(Boolean);
+  await act({
+    type: 'settings.set',
+    settings: {
+      adhkar: {
+        defaultTarget: parseInt($('sAdhkarTarget').value, 10) || 33,
+        morningCount: parseInt($('sAdhkarMorning').value, 10) || 1,
+        eveningCount: parseInt($('sAdhkarEvening').value, 10) || 1,
+      },
+      tasbeeh: { target: parseInt($('sTasbeehTarget').value, 10) || 33 },
+      home: { sections },
+      custom,
+    },
+  }, 'الإعدادات اتحفظت');
+};
+
+$('aiSave').onclick = async () => {
+  const key = $('aiKey').value.trim();
+  if (!key) return toast('الصق المفتاح الأول', true);
+  await act({ type:'ai.set', provider: $('aiProvider').value, model: $('aiModel').value.trim(), key,
+    dailyCap: parseInt($('aiCap').value, 10) || 300 }, 'المفتاح اتحفظ على السيرفر');
+  $('aiKey').value = '';
+};
+$('aiClear').onclick = () => {
+  if (!confirm('تمسح مفتاح الذكاء الاصطناعي؟')) return;
+  act({ type:'ai.clear' }, 'المفتاح اتمسح');
+};
+
+if (token) load(); else $('loginView').classList.remove('hide');
+setInterval(() => { if (token) load(); }, 30000);
+</script>
+</body>
+</html>
