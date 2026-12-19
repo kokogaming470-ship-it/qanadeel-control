@@ -10,6 +10,9 @@ module.exports = async (req, res) => {
     const type = String(b.type || '');
 
     if (type === 'maintenance') {
+      if (b.on === true && b.until && Date.parse(b.until) <= Date.now()) {
+        return L.send(res, 400, { ok: false, error: 'until_in_past' });
+      }
       const on = !!b.on;
       const until = b.until ? String(b.until) : null;
       const message = String(b.message || '').slice(0, 300);

@@ -12,13 +12,21 @@ module.exports = async (req, res) => {
   if (req.method !== 'GET') return L.send(res, 405, { ok: false, error: 'method' });
   try {
     const v = Number((req.query && req.query.v) || 0);
-    const [music, ann, latest, maintenance, settings] = await Promise.all([
-      L.getMusic(),
+    const [ann, latest, maintenanceRaw, settings] = await Promise.all([
       L.getAnnouncement(),
       L.latestPublished(),
       L.getState('maintenance', { on: false, until: null, message: '' }),
       L.getState('settings', DEFAULT_SETTINGS),
     ]);
+    // Music is retired: it is always off, and the panel cannot turn it on.
+    const music = false;
+    // Maintenance must never hold after its end time: an expired window reads as off.
+    const raw = maintenanceRaw || { on: false, until: null, message: '' };
+    const expired = !!(raw.on && raw.until && Date.parse(raw.until) <= Date.now());
+    if (expired) { try { await L.setState('maintenance', { on: false, until: null, message: '' }); } catch {} }
+    const maintenance = expired
+      ? { on: false, until: null, message: '' }
+      : { on: !!raw.on, until: raw.until || null, message: raw.message || '' };
     const update = latest && Number(latest.version_code) > v
       ? {
           versionCode: latest.version_code,
@@ -33,11 +41,7 @@ module.exports = async (req, res) => {
       ok: true,
       music,
       announcement: ann,
-      maintenance: {
-        on: !!(maintenance && maintenance.on),
-        until: (maintenance && maintenance.until) || null,
-        message: (maintenance && maintenance.message) || '',
-      },
+      maintenance,
       settings: settings || DEFAULT_SETTINGS,
       update,
       serverTime: new Date().toISOString(),

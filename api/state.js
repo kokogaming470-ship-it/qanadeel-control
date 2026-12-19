@@ -11,20 +11,25 @@ module.exports = async (req, res) => {
   if (req.method === 'OPTIONS') return L.send(res, 200, { ok: true });
   if (!L.requireAdmin(req, res)) return;
   try {
-    const [music, ann, versions, devices, cfg, maintenance, settings] = await Promise.all([
-      L.getMusic(), L.getAnnouncement(), L.getVersions(),
+    const [ann, versions, devices, cfg, maintenanceRaw, settings] = await Promise.all([
+      L.getAnnouncement(), L.getVersions(),
       L.rest('devices?select=*&order=last_seen.desc&limit=200'), L.getAi(),
       L.getState('maintenance', { on: false, until: null, message: '' }),
       L.getState('settings', DEFAULT_SETTINGS),
     ]);
+    const music = false;
+    const raw = maintenanceRaw || { on: false, until: null, message: '' };
+    const expired = !!(raw.on && raw.until && Date.parse(raw.until) <= Date.now());
+    if (expired) { try { await L.setState('maintenance', { on: false, until: null, message: '' }); } catch {} }
     const now = Date.now();
     const active = (h) => (devices || []).filter((d) => now - Date.parse(d.last_seen) < h * 3600 * 1000).length;
     L.send(res, 200, {
       ok: true, music, announcement: ann,
       maintenance: {
-        on: !!(maintenance && maintenance.on),
-        until: (maintenance && maintenance.until) || null,
-        message: (maintenance && maintenance.message) || '',
+        on: !!(raw.on && !expired),
+        until: expired ? null : (raw.until || null),
+        message: expired ? '' : (raw.message || ''),
+        expired,
       },
       settings: settings || DEFAULT_SETTINGS,
       versions: versions || [],
