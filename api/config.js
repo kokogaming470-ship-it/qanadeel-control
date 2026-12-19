@@ -35,6 +35,8 @@ module.exports = async (req, res) => {
           sha256: latest.sha256,
           url: latest.url,
           changelog: { new: latest.changelog_new || '', fixed: latest.changelog_fixed || '' },
+          chunkSize: latest.chunk_size || null,
+          chunks: Array.isArray(latest.chunks) ? latest.chunks : null,
         }
       : null;
     L.send(res, 200, {
