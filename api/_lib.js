@@ -7,6 +7,7 @@ const SB_URL = process.env.SUPABASE_URL || '';
 const SRK = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const SECRET = process.env.SESSION_SECRET || '';
+const TEMP_SECRET = process.env.TEMP_SESSION_SECRET || '';
 const BUCKET = 'qanadeel-uploads';
 const MAX_UPLOAD = 20 * 1024 * 1024;
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif', 'application/pdf', 'text/plain'];
@@ -36,18 +37,26 @@ function eqConst(a, b) {
 const checkPassword = (pw) => !!ADMIN_PASSWORD && eqConst(sha256hex(pw), sha256hex(ADMIN_PASSWORD));
 
 const b64url = (buf) => Buffer.from(buf).toString('base64url');
-const hmac = (data) => b64url(crypto.createHmac('sha256', SECRET).update(data).digest());
+const hmacWith = (secret, data) => b64url(crypto.createHmac('sha256', secret).update(data).digest());
+const hmac = (data) => hmacWith(SECRET, data);
 const issueSession = () => {
   const payload = b64url(JSON.stringify({ exp: Date.now() + 12 * 3600 * 1000 }));
   return `${payload}.${hmac(payload)}`;
 };
+// Short-lived session signed with its own secret, so it can be revoked by rotating
+// TEMP_SESSION_SECRET without touching the admin's normal 12h session.
+const issueTempSession = (minutes = 30) => {
+  const m = Math.max(1, Math.min(120, Number(minutes) || 30));
+  const payload = b64url(JSON.stringify({ exp: Date.now() + m * 60 * 1000, t: 1 }));
+  return `${payload}.${hmacWith(TEMP_SECRET, payload)}`;
+};
 function checkSession(tok) {
   if (!tok || !tok.includes('.')) return false;
   const [payload, sig] = tok.split('.');
-  if (!eqConst(sig, hmac(payload))) return false;
-  try {
-    return JSON.parse(Buffer.from(payload, 'base64url').toString()).exp > Date.now();
-  } catch { return false; }
+  let body;
+  try { body = JSON.parse(Buffer.from(payload, 'base64url').toString()); } catch { return false; }
+  const ok = eqConst(sig, hmac(payload)) || (body && body.t === 1 && eqConst(sig, hmacWith(TEMP_SECRET, payload)));
+  return ok && body.exp > Date.now();
 }
 const deviceToken = (id) => hmac(`dev|${id}`).slice(0, 32);
 const checkDeviceToken = (id, tok) => !!id && !!tok && eqConst(tok, deviceToken(id));
@@ -329,6 +338,6 @@ module.exports = {
   rest, getState, setState, latestPublished, getMusic, getAnnouncement, getAi, getVersions,
   touchDevice, bumpUsage, usageToday, callModel,
   listAiKeys, pickAiKey, bumpKeyUsage, markKeyExhausted, logAiEvent, aiEvents,
-  checkPassword, issueSession, checkSession, deviceToken, checkDeviceToken, bearer,
+  checkPassword, issueSession, issueTempSession, checkSession, deviceToken, checkDeviceToken, bearer,
   send, readBody, requireAdmin,
 };
