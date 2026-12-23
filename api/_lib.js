@@ -254,7 +254,7 @@ async function callGemini(model, key, prompt, att) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: ASSISTANT_SYSTEM }] },
         contents: [{ role: 'user', parts: att ? [{ text: prompt }, { inline_data: { mime_type: att.mime, data: att.b64 } }] : [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 800 },
+        generationConfig: { maxOutputTokens: 500 },
       }),
     },
   );
