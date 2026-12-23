@@ -22,7 +22,8 @@ module.exports = async (req, res) => {
     const expired = !!(raw.on && raw.until && Date.parse(raw.until) <= Date.now());
     if (expired) { try { await L.setState('maintenance', { on: false, until: null, message: '' }); } catch {} }
     const now = Date.now();
-    const active = (h) => (devices || []).filter((d) => now - Date.parse(d.last_seen) < h * 3600 * 1000).length;
+    const real = (devices || []).filter(L.isRealDevice);
+    const active = (h) => real.filter((d) => now - Date.parse(d.last_seen) < h * 3600 * 1000).length;
     L.send(res, 200, {
       ok: true, music, announcement: ann,
       maintenance: {
@@ -33,8 +34,8 @@ module.exports = async (req, res) => {
       },
       settings: settings || DEFAULT_SETTINGS,
       versions: versions || [],
-      devices: (devices || []).map((d) => ({ id: d.id, version: d.version, name: d.name, first_seen: d.first_seen, last_seen: d.last_seen })),
-      counts: { total: (devices || []).length, active24h: active(24), active7d: active(24 * 7) },
+      devices: real.map((d) => ({ id: d.id, version: d.version, name: d.name, first_seen: d.first_seen, last_seen: d.last_seen })),
+      counts: { total: real.length, active24h: active(24), active7d: active(24 * 7) },
       keys: await L.listAiKeys(null).then((rows) => rows.map((k) => ({
         provider: k.provider,
         label: k.label,
