@@ -10,7 +10,7 @@ module.exports = async (req, res) => {
     if (req.method === 'GET') {
       if (!L.requireAdmin(req, res)) return;
       const rows = ((await L.rest('devices?select=*&order=last_open_at.desc.nullslast&limit=500')) || [])
-        .filter((d) => Number(d.version || 0) > 0);
+        .filter(L.isRealDevice);
       const now = Date.now();
       const devices = rows.map((d) => {
         const lastOpen = d.last_open_at || d.last_seen || null;
