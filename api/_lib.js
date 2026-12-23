@@ -59,6 +59,10 @@ function checkSession(tok) {
   return ok && body.exp > Date.now();
 }
 const deviceToken = (id) => hmac(`dev|${id}`).slice(0, 32);
+// A device row only counts as a real user when the app reported a real versionCode
+// and the name is not a test harness. state.counts and /api/usage both use this,
+// so their numbers always agree.
+const isRealDevice = (d) => !!d && Number(d.version || 0) > 0 && !/robolectric/i.test(String(d.name || ''));
 const checkDeviceToken = (id, tok) => !!id && !!tok && eqConst(tok, deviceToken(id));
 function bearer(req) {
   const h = req.headers.authorization || '';
@@ -338,6 +342,6 @@ module.exports = {
   rest, getState, setState, latestPublished, getMusic, getAnnouncement, getAi, getVersions,
   touchDevice, bumpUsage, usageToday, callModel,
   listAiKeys, pickAiKey, bumpKeyUsage, markKeyExhausted, logAiEvent, aiEvents,
-  checkPassword, issueSession, issueTempSession, checkSession, deviceToken, checkDeviceToken, bearer,
+  checkPassword, issueSession, issueTempSession, checkSession, deviceToken, checkDeviceToken, isRealDevice, bearer,
   send, readBody, requireAdmin,
 };
