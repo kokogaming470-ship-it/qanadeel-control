@@ -93,6 +93,67 @@ async function setState(k, v) {
 const getMusic = async () => (await getState('music', { on: true })).on !== false;
 const getAnnouncement = () => getState('announcement', null);
 const getAi = () => getState('ai', null);
+const dayStr = () => new Date().toISOString().slice(0, 10);
+
+// ---------- multi-key AI pool ----------
+async function listAiKeys(provider) {
+  const q = provider
+    ? `ai_keys?provider=eq.${encodeURIComponent(provider)}&select=*&order=created_at.asc`
+    : 'ai_keys?select=*&order=created_at.asc';
+  return (await rest(q)) || [];
+}
+async function patchKey(id, body) {
+  await rest(`ai_keys?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) });
+}
+async function resetKeyDay(k) {
+  if (k.used_on === dayStr()) return k;
+  await patchKey(k.id, { used_today: 0, used_on: dayStr(), state: 'active' });
+  return { ...k, used_today: 0, used_on: dayStr(), state: 'active' };
+}
+async function pickAiKey(provider) {
+  const keys = (await listAiKeys(provider)).filter((k) => k.state !== 'disabled');
+  const ready = [];
+  for (const k of keys) {
+    const kk = await resetKeyDay(k);
+    if (kk.state === 'active' && (kk.used_today || 0) < (kk.daily_limit || 300)) ready.push(kk);
+  }
+  if (!ready.length) return null;
+  ready.sort((a, b) => String(a.last_used || '').localeCompare(String(b.last_used || '')));
+  const pick = ready[0];
+  await patchKey(pick.id, { last_used: new Date().toISOString() });
+  return pick;
+}
+async function logAiEvent(kind, provider, keyId, pct, message) {
+  try {
+    await rest('ai_events', {
+      method: 'POST', headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify([{ kind, provider, key_id: keyId, pct, message: String(message || '').slice(0, 300) }]),
+    });
+  } catch {}
+}
+async function bumpKeyUsage(k, n = 1) {
+  const before = k.used_today || 0;
+  const used = before + n;
+  const limit = k.daily_limit || 300;
+  await patchKey(k.id, { used_today: used, last_used: new Date().toISOString() });
+  const pct = Math.round((used / Math.max(1, limit)) * 100);
+  const pctBefore = Math.round((before / Math.max(1, limit)) * 100);
+  if (pct >= 80 && pctBefore < 80) {
+    await logAiEvent('key_threshold', k.provider, k.id, pct, `${k.label || k.id} وصل ${pct}% من حده اليومي`);
+  }
+  if (used >= limit) {
+    await patchKey(k.id, { state: 'exhausted' });
+    await logAiEvent('key_exhausted', k.provider, k.id, 100, `${k.label || k.id} خلص حده اليومي`);
+  }
+}
+async function markKeyExhausted(k, reason) {
+  await patchKey(k.id, { state: 'exhausted' });
+  await logAiEvent('key_blocked', k.provider, k.id, null, String(reason || '').slice(0, 200));
+}
+async function aiEvents(limit = 50) {
+  return (await rest(`ai_events?select=*&order=at.desc&limit=${Number(limit) || 50}`)) || [];
+}
+
 const getVersions = () => rest('versions?select=*&order=version_code.desc&limit=50');
 const latestPublished = async () => {
   const rows = await rest('versions?draft=eq.false&order=version_code.desc&limit=1');
@@ -267,6 +328,7 @@ module.exports = {
   BUCKET, MAX_UPLOAD, ALLOWED_MIME, storagePut, storageGet, storageDel, rawBody,
   rest, getState, setState, latestPublished, getMusic, getAnnouncement, getAi, getVersions,
   touchDevice, bumpUsage, usageToday, callModel,
+  listAiKeys, pickAiKey, bumpKeyUsage, markKeyExhausted, logAiEvent, aiEvents,
   checkPassword, issueSession, checkSession, deviceToken, checkDeviceToken, bearer,
   send, readBody, requireAdmin,
 };

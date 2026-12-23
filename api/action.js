@@ -59,6 +59,8 @@ module.exports = async (req, res) => {
           url: String(b.url),
           changelog_new: String(b.changelogNew || '').slice(0, 1000),
           changelog_fixed: String(b.changelogFixed || '').slice(0, 1000),
+          chunk_size: Number(b.chunkSize) || null,
+          chunks: Array.isArray(b.chunks) ? b.chunks.map(String).slice(0, 500) : null,
           draft: true,
           created_at: new Date().toISOString(),
         }]),
@@ -96,6 +98,57 @@ module.exports = async (req, res) => {
       const cfg = { provider: String(b.provider || 'gemini'), model: String(b.model || ''), key, dailyCap: Number(b.dailyCap) || 300 };
       await L.setState('ai', cfg);
       return L.send(res, 200, { ok: true, model: cfg.model });
+    }
+    if (type === 'ai.key.add') {
+      const provider = String(b.provider || 'gemini').toLowerCase();
+      const key = String(b.key || '').trim();
+      if (!key) return L.send(res, 400, { ok: false, error: 'bad_input' });
+      await L.rest('ai_keys', {
+        method: 'POST', headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify([{
+          provider,
+          label: String(b.label || '').slice(0, 60) || null,
+          key,
+          daily_limit: Number(b.dailyLimit) || 300,
+          used_today: 0,
+          used_on: new Date().toISOString().slice(0, 10),
+          state: 'active',
+        }]),
+      });
+      const keys = (await L.listAiKeys(provider)).map((k) => ({ ...k, key: undefined, masked: String(k.key).slice(0, 6) + '...' }));
+      return L.send(res, 200, { ok: true, keys });
+    }
+    if (type === 'ai.key.del') {
+      const id = String(b.id || '');
+      if (!id) return L.send(res, 400, { ok: false, error: 'bad_input' });
+      await L.rest(`ai_keys?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      return L.send(res, 200, { ok: true });
+    }
+    if (type === 'ai.key.reset') {
+      const id = String(b.id || '');
+      if (!id) return L.send(res, 400, { ok: false, error: 'bad_input' });
+      await L.rest(`ai_keys?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH', headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ state: 'active', used_today: 0, used_on: new Date().toISOString().slice(0, 10) }),
+      });
+      return L.send(res, 200, { ok: true });
+    }
+    if (type === 'ai.keys') {
+      const rows = await L.listAiKeys(null);
+      return L.send(res, 200, {
+        ok: true,
+        keys: rows.map((k) => ({
+          id: k.id, provider: k.provider, label: k.label,
+          masked: String(k.key || '').slice(0, 6) + '...',
+          daily_limit: k.daily_limit, used_today: k.used_today, used_on: k.used_on,
+          pct: Math.round(((k.used_today || 0) / Math.max(1, k.daily_limit || 300)) * 100),
+          state: k.state, last_used: k.last_used,
+        })),
+        events: await L.aiEvents(20),
+      });
+    }
+    if (type === 'ai.events') {
+      return L.send(res, 200, { ok: true, events: await L.aiEvents(Number(b.limit) || 50) });
     }
     if (type === 'ai.model') {
       const cur = await L.getAi();
