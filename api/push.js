@@ -73,8 +73,23 @@ async function pushSend(title, body, data) {
 
 module.exports = async (req, res) => {
   if (req.method === 'OPTIONS') return L.send(res, 200, { ok: true });
-  if (!L.requireAdmin(req, res)) return;
   try {
+    const b = req.method === 'POST' ? await L.readBody(req) : {};
+    // Device registration is the ONLY branch a device may call without an admin
+    // session: it is authorised by the device token that /api/heartbeat returned.
+    if (req.method === 'POST' && String(b.op || '') === 'register') {
+      const id = String(b.d || '').slice(0, 64);
+      const dt = String(b.t || '');
+      if (!id || !dt || !L.checkDeviceToken(id, dt)) return L.send(res, 401, { ok: false, error: 'bad_device' });
+      const ft = String(b.ft || b.fcmToken || '').trim().slice(0, 400);
+      if (!ft) return L.send(res, 400, { ok: false, error: 'no_token' });
+      await L.rest(`devices?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH', headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ fcm_token: ft }),
+      });
+      return L.send(res, 200, { ok: true });
+    }
+    if (!L.requireAdmin(req, res)) return;
     if (req.method === 'GET') {
       const rows = (await L.rest('devices?select=id,fcm_token&fcm_token=not.is.null')) || [];
       const keys = (await L.listAiKeys(null)).map((k) => ({
@@ -91,23 +106,11 @@ module.exports = async (req, res) => {
       });
     }
     if (req.method !== 'POST') return L.send(res, 405, { ok: false, error: 'method' });
-    const b = await L.readBody(req);
 
     if (String(b.op || '') === 'autonotify') {
       const on = b.on === true || b.on === 'true';
       await L.setState('aiAutoNotify', on);
       return L.send(res, 200, { ok: true, aiAutoNotify: on });
-    }
-    if (String(b.op || '') === 'register') {
-      const id = String(b.d || '').slice(0, 64);
-      if (!id || !L.checkDeviceToken(id, String(b.t || ''))) return L.send(res, 403, { ok: false, error: 'bad_device' });
-      const ft = String(b.ft || b.fcmToken || '').trim().slice(0, 400);
-      if (!ft) return L.send(res, 400, { ok: false, error: 'no_token' });
-      await L.rest(`devices?id=eq.${encodeURIComponent(id)}`, {
-        method: 'PATCH', headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({ fcm_token: ft }),
-      });
-      return L.send(res, 200, { ok: true });
     }
 
     const title = String(b.title || '').slice(0, 120);
