@@ -10,7 +10,8 @@ const SECRET = process.env.SESSION_SECRET || '';
 const TEMP_SECRET = process.env.TEMP_SESSION_SECRET || '';
 const BUCKET = 'qanadeel-uploads';
 const MAX_UPLOAD = 20 * 1024 * 1024;
-const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif', 'application/pdf', 'text/plain'];
+const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif', 'application/pdf', 'text/plain',
+  'audio/mp4', 'audio/m4a', 'audio/x-m4a', 'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/webm', 'audio/aac', 'audio/3gpp'];
 
 async function rest(path, init = {}) {
   if (!SB_URL || !SRK) throw new Error('no_db');
