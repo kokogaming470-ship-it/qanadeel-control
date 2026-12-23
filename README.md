@@ -26,3 +26,5 @@ Public: `GET /api/config?v=<versionCode>`, `GET /api/update`,
 
 Admin (authorization: Bearer <session token>): `POST /api/login` `{password}`,
 `GET /api/state`, `POST /api/action` `{type: music|announce|version.add|version.deleteLast|ai.set|ai.clear|ai.cap}`.
+
+<!-- redeploy trigger 2026-12-23T18:05Z -->
