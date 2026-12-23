@@ -1,5 +1,5 @@
 'use strict';
-// Shared helpers. Database is the Supabase Postgres project, reached over PostgREST
+// Shared helpers. Database is the Supabase Postgres project, reached over PostgREST (env from Vercel)
 // with the service role key, which lives only in Vercel environment variables.
 const crypto = require('node:crypto');
 
